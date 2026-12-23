@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// JDXB 本地自检脚本（t6 独立验证配套；不修改生产代码、不读取任何真实节点小宝凭据、不调用任何节点小宝 API）。
+// 节点小宝本地自检脚本（t6 独立验证配套；不修改生产代码、不读取任何真实节点小宝凭据、不调用任何节点小宝 API）。
 // 运行：node scripts/jdxb-selfcheck.mjs
 // 仅做本机回环 + 独立子进程纯 TCP 转发 + mock DSH 的本地模拟；
 // 真实节点小宝公网映射、公网 DNS/TLS、真实 DSH 宿主、节点小宝头/流式/WS 行为均“待实测”，本脚本不声称通过。
@@ -60,7 +60,7 @@ async function check(id, title, fn) {
 }
 
 const mode = process.argv.includes('--quiet') ? 'quiet' : 'normal'
-process.stdout.write('JDXB 本地独立自检（本地回环模拟；不代表真实节点小宝公网连通）\n')
+process.stdout.write('节点小宝本地独立自检（本地回环模拟；不代表真实节点小宝公网连通）\n')
 process.stdout.write('环境：Node ' + process.version + ' / ' + process.platform + ' ' + process.arch + ' / cwd=' + process.cwd() + '\n\n')
 
 // 1) 静态审计（默认准入无绕过、旧元数据/模块隔离、私有模式约束）
@@ -112,7 +112,7 @@ await withIsolatedEnv(async () => {
   const extraStops = []
   let blocker = null
   try {
-    await check('C1', '默认 JDXB 监听仅 127.0.0.1、状态 public_mapping=unverified、独立转发子进程、无旧工具/路由/注入事件', async () => {
+    await check('C1', '默认节点小宝监听仅 127.0.0.1、状态 public_mapping=unverified、独立转发子进程、无旧工具/路由/注入事件', async () => {
       assert.equal(stack.status.mode, 'jdxb')
       assert.equal(stack.status.state, 'listening')
       assert.equal(stack.status.listener.host, '127.0.0.1')
@@ -643,8 +643,8 @@ await check('C14', 'carrier handler 异常隔离：同步抛错/Promise 拒绝�
     if (wsOutcome.ok) { assert.notEqual(wsOutcome.value.status, 101); wsOutcome.value.close() }
     assert.equal(carrier.snapshot().state, 'listening')
     const logs = entries.join('\n')
-    assert.match(logs, /JDXB carrier: request handler failed/)
-    assert.match(logs, /JDXB carrier: upgrade handler failed/)
+    assert.match(logs, /节点小宝 carrier: request handler failed/)
+    assert.match(logs, /节点小宝 carrier: upgrade handler failed/)
     for (const s of [thrown, headerSecret, 'not-real-sensitive']) assert.ok(!logs.includes(s), '日志不得含敏感数据')
   } finally {
     if (forwarder) { try { await forwarder.stop() } catch {} }
@@ -708,7 +708,7 @@ process.stdout.write('\n── 真实环境项（未实测，待用户明确授�
 for (const item of [
   '真实节点小宝公网映射连通性、公网域名/DNS/证书/TLS 与固定端口映射：待实测',
   '真实节点小宝对请求头（Host/Origin/Cookie/X-Forwarded-*/Upgrade）、流式/大请求体/WebSocket 的实际透传与限制：待实测',
-  '真实 DSH Web/桌面宿主经节点小宝与 JDXB ingress 的浏览器访问、登录 Cookie 属性落地：待实测',
+  '真实 DSH Web/桌面宿主经节点小宝虚拟组网与 ingress 的浏览器访问、登录 Cookie 属性落地：待实测',
   '真实节点小宝断线重连/映射保持/日志与隐私策略、真实多实例/多映射行为：待实测',
   '节点小宝官方接入资料/API/SDK/身份能力：未提供，禁止臆造；本脚本未读取或输出任何真实节点小宝凭据，也未修改其配置：待确认',
 ]) process.stdout.write('  [待实测] ' + item + '\n')

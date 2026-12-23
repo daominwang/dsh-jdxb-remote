@@ -1,5 +1,5 @@
 // DeepSeek Harness 远程访问插件入口。
-// 默认模式是 JDXB：本机 127.0.0.1 回环 HTTP/1.1 carrier → 自有私密会话鉴权 ingress →
+// 默认模式是节点小宝：本机 127.0.0.1 回环 HTTP/1.1 carrier → 自有私密会话鉴权 ingress →
 // 未修改的原 LoopbackProxy/InnerAuth → DSH 本机 origin。节点小宝公网映射在插件之外由用户配置。
 // 旧的 UUMit/frp 挂载仅在顶层显式 `mode: 'uumit'` 时作为 legacy 动态加载；默认路径不导入它。
 import { InnerAuth } from './src/proxy/inner-auth.js'
@@ -149,7 +149,7 @@ function managementConnection(ctx) {
   return view
 }
 
-// ── JDXB（默认）───────────────────────────────────────────────────────────────
+// ── 节点小宝（默认）───────────────────────────────────────────────────────────────
 
 let activeStatusSequence = 0
 
@@ -159,14 +159,14 @@ function safeLastError(value) {
 }
 
 /**
- * 构造 JDXB 组合运行时（不监听直到 start()）。配置非法同步抛错；不会创建 UUMit/Store/frp 对象。
+ * 构造节点小宝组合运行时（不监听直到 start()）。配置非法同步抛错；不会创建 UUMit/Store/frp 对象。
  * 仅导出安全状态/地址与启停；原始 accessSecret 只留在 ingress 实例内部，不在本对象上。
  */
 export function createJdxbRuntime({ ctx, jdxb = {}, env = process.env, log = loggerOf(ctx), now = Date.now } = {}) {
   if (!ctx || typeof ctx?.webServer?.getOrigin !== 'function' || !ctx.connection) {
-    throw new TypeError('JDXB runtime requires ctx.webServer.getOrigin() and ctx.connection')
+    throw new TypeError('节点小宝 runtime requires ctx.webServer.getOrigin() and ctx.connection')
   }
-  if (typeof now !== 'function') throw new TypeError('JDXB runtime now option must be a function')
+  if (typeof now !== 'function') throw new TypeError('节点小宝 runtime now option must be a function')
   if (jdxb === null || typeof jdxb !== 'object' || Array.isArray(jdxb)) {
     throw new JdxbPluginConfigError('jdxb', 'must be an object')
   }
@@ -239,12 +239,12 @@ export function createJdxbRuntime({ ctx, jdxb = {}, env = process.env, log = log
   carrier.on('state', (snap) => {
     if (!snap || typeof snap !== 'object' || snap.state === lastLoggedState) return
     lastLoggedState = snap.state
-    if (snap.state === 'starting') log.info?.(meshNetwork ? `JDXB carrier (${id}) starting in jdxb-mesh network mode...` : `JDXB carrier (${id}) starting on 127.0.0.1...`)
-    else if (snap.state === 'stopping') log.info?.(`JDXB carrier (${id}) stopping...`)
+    if (snap.state === 'starting') log.info?.(meshNetwork ? `节点小宝 carrier (${id}) starting in jdxb-mesh network mode...` : `节点小宝 carrier (${id}) starting on 127.0.0.1...`)
+    else if (snap.state === 'stopping') log.info?.(`节点小宝 carrier (${id}) stopping...`)
   })
   carrier.on('error', (err) => {
     const rec = errorRecord(err, 'ERR_JDXB_CARRIER')
-    log.warn?.(`JDXB carrier error (${rec.code}): ${rec.message}`)
+    log.warn?.(`节点小宝 carrier error (${rec.code}): ${rec.message}`)
   })
 
   function start() {
@@ -260,13 +260,13 @@ export function createJdxbRuntime({ ctx, jdxb = {}, env = process.env, log = log
       const addr = snap && snap.address ? snap.address : null
       if (addr && typeof addr.url === 'string') {
         if (meshNetwork) {
-          log.info?.(`JDXB virtual-network ingress listening on ${addr.url} (jdxb-mesh HTTP; bind ${addr.host}; private-network reachability NOT verified).`)
-          log.info?.(`JDXB configured mesh origin (reachability NOT verified): ${ingressConfig.publicUrl} ; login path ${ingressConfig.publicUrl}/__jdxb/login`)
-          log.info?.('JDXB jdxb-mesh binds 0.0.0.0 for NodeBabyLink virtual-network delivery; restrict inbound traffic with a firewall and keep the access secret private.')
+          log.info?.(`节点小宝 virtual-network ingress listening on ${addr.url} (jdxb-mesh HTTP; bind ${addr.host}; private-network reachability NOT verified).`)
+          log.info?.(`节点小宝 configured mesh origin (reachability NOT verified): ${ingressConfig.publicUrl} ; login path ${ingressConfig.publicUrl}/__jdxb/login`)
+          log.info?.('节点小宝 jdxb-mesh binds 0.0.0.0 for NodeBabyLink virtual-network delivery; restrict inbound traffic with a firewall and keep the access secret private.')
         } else {
-          log.info?.(`JDXB loopback ingress listening on ${addr.url} (bind 127.0.0.1 only; single-owner private).`)
-          log.info?.(`JDXB configured publicUrl (external mapping NOT verified): ${ingressConfig.publicUrl} ; login path ${ingressConfig.publicUrl}/__jdxb/login`)
-          log.info?.('JDXB public reachability is NOT verified by this process; map the public entry to the loopback listener outside this plugin.')
+          log.info?.(`节点小宝 loopback ingress listening on ${addr.url} (bind 127.0.0.1 only; single-owner private).`)
+          log.info?.(`节点小宝 configured publicUrl (external mapping NOT verified): ${ingressConfig.publicUrl} ; login path ${ingressConfig.publicUrl}/__jdxb/login`)
+          log.info?.('节点小宝 public reachability is NOT verified by this process; map the public entry to the loopback listener outside this plugin.')
         }
       }
       return status()
@@ -275,7 +275,7 @@ export function createJdxbRuntime({ ctx, jdxb = {}, env = process.env, log = log
       const cancelled = stopRequested && rec.code === 'ECANCELED'
       lastStartError = cancelled ? null : rec
       if (!cancelled) {
-        log.warn?.(`JDXB ${meshNetwork ? 'virtual-network' : 'loopback'} ingress failed closed (${rec.code}): ${rec.message}; no listener is serving, and there is no UUMit/frp fallback`)
+        log.warn?.(`节点小宝 ${meshNetwork ? 'virtual-network' : 'loopback'} ingress failed closed (${rec.code}): ${rec.message}; no listener is serving, and there is no UUMit/frp fallback`)
       }
       throw err
     })
@@ -290,7 +290,7 @@ export function createJdxbRuntime({ ctx, jdxb = {}, env = process.env, log = log
       try {
         await carrier.stop()
       } catch (err) {
-        log.warn?.(`JDXB carrier stop error (${errorRecord(err, 'ERR_JDXB_STOP').code})`)
+        log.warn?.(`节点小宝 carrier stop error (${errorRecord(err, 'ERR_JDXB_STOP').code})`)
       }
       try {
         ingress.close()
@@ -298,7 +298,7 @@ export function createJdxbRuntime({ ctx, jdxb = {}, env = process.env, log = log
       try {
         proxy.close()
       } catch { /* 幂等释放 */ }
-      log.info?.(`JDXB ingress (${id}) stopped and released.`)
+      log.info?.(`节点小宝 ingress (${id}) stopped and released.`)
       return status()
     })()
     stopPromise.catch(() => {})
@@ -318,7 +318,7 @@ export function createJdxbRuntime({ ctx, jdxb = {}, env = process.env, log = log
 }
 
 function unavailableStatus({ compat = null, error = null } = {}) {
-  const rec = safeLastError(error) || { code: 'JDXB_UNAVAILABLE', message: 'JDXB remote access unavailable' }
+  const rec = safeLastError(error) || { code: 'JDXB_UNAVAILABLE', message: '节点小宝 remote access unavailable' }
   return Object.freeze({
     mode: 'jdxb',
     state: 'unavailable',
@@ -403,7 +403,7 @@ function mountJdxbUnavailable(ctx, { compat = null, error = null, log, accessKey
 }
 
 /**
- * JDXB 默认模式装配 + 访问密钥生命周期：
+ * 节点小宝默认模式装配 + 访问密钥生命周期：
  * - 已有合法来源（managed > legacy）：立即启动；之后由 loader/volatile-update 原地轮换或 fail-closed 停用/恢复，不重建 listener。
  * - 完全无来源且宿主支持 DSH configEditor：apply 返回后经 appReady 宏任务单飞生成并持久化，ref 确认更新后才启动 ingress。
  * - 非法来源 / 无来源且无法持久化：fail-closed，绝不使用未持久化临时密钥，也绝不覆盖/迁移 legacy 来源。
@@ -452,7 +452,7 @@ function mountJdxb(ctx, config, log) {
     if (compat.level !== 'ok') {
       const missing = compat.missing && compat.missing.length ? compat.missing.join(', ') : (compat.reason || 'host incompatible')
       const rec = { code: 'JDXB_HOST_INCOMPATIBLE', message: `host ${compat.host_kind}, DSH ${compat.dsh_version}: ${missing}` }
-      log.warn?.(`JDXB remote access unavailable (fail closed): ${rec.code}: ${rec.message}`)
+      log.warn?.(`节点小宝 remote access unavailable (fail closed): ${rec.code}: ${rec.message}`)
       return mountJdxbUnavailable(ctx, { compat, error: rec, log })
     }
     const connection = managementConnection(ctx)
@@ -527,7 +527,7 @@ function mountJdxb(ctx, config, log) {
         currentError = err
         activeSecret = null
         keyView = readyKeyView(entry)
-        log.warn?.(`JDXB remote access unavailable (fail closed): ${rec.code}: ${rec.message}`)
+        log.warn?.(`节点小宝 remote access unavailable (fail closed): ${rec.code}: ${rec.message}`)
       }
       return null
     }
@@ -577,7 +577,7 @@ function mountJdxb(ctx, config, log) {
           try { await old.stop() } catch { /* ignore */ }
         }
         if (stopped) return
-        log.warn?.(`JDXB ingress settings rejected (fail closed): ${errorRecord(err, 'JDXB_INGRESS_SETTINGS_INVALID').code}`)
+        log.warn?.(`节点小宝 ingress settings rejected (fail closed): ${errorRecord(err, 'JDXB_INGRESS_SETTINGS_INVALID').code}`)
         return
       }
       const old = runtime
@@ -598,7 +598,7 @@ function mountJdxb(ctx, config, log) {
         currentError = keyFailure || accessSecretMissingError()
         keyView = UNAVAILABLE_KEY_VIEW
         activeSecret = null
-        log.warn?.(`JDXB ingress reconfigure stopped: access secret unavailable (${errorRecord(currentError, 'JDXB_INGRESS_CONFIG_INVALID').code})`)
+        log.warn?.(`节点小宝 ingress reconfigure stopped: access secret unavailable (${errorRecord(currentError, 'JDXB_INGRESS_CONFIG_INVALID').code})`)
         return
       }
       keyView = readyKeyView(entry)
@@ -609,18 +609,18 @@ function mountJdxb(ctx, config, log) {
         if (stopped || runtime !== created) return
         if (st && st.state === 'listening' && st.listener && st.listener.port === validated.ingressPort && st.public_url === validated.publicUrl) {
           if (!rememberValidOrigin(st)) {
-            log.warn?.('JDXB ingress reconfigured but the public origin could not be verified; no fallback port is used')
+            log.warn?.('节点小宝 ingress reconfigured but the public origin could not be verified; no fallback port is used')
           }
-          log.info?.(`JDXB ingress reconfigured on port ${st.listener.port} (external reachability NOT verified).`)
+          log.info?.(`节点小宝 ingress reconfigured on port ${st.listener.port} (external reachability NOT verified).`)
         } else {
-          log.warn?.(`JDXB ingress reconfigure failed closed (${st && st.last_error && st.last_error.code ? st.last_error.code : 'ERR_JDXB_START'}); no fallback port is used`)
+          log.warn?.(`节点小宝 ingress reconfigure failed closed (${st && st.last_error && st.last_error.code ? st.last_error.code : 'ERR_JDXB_START'}); no fallback port is used`)
         }
       } catch (err) {
         if (stopped) return
         currentError = err
         activeSecret = null
         runtime = null
-        log.warn?.(`JDXB ingress reconfigure failed closed (${errorRecord(err, 'ERR_JDXB_SETUP').code})`)
+        log.warn?.(`节点小宝 ingress reconfigure failed closed (${errorRecord(err, 'ERR_JDXB_SETUP').code})`)
       }
     }
 
@@ -760,7 +760,7 @@ function mountJdxb(ctx, config, log) {
         activeSecret = null
         keyView = readyKeyView(initialEntry)
         const rec = errorRecord(err, 'ERR_JDXB_SETUP')
-        log.warn?.(`JDXB remote access unavailable (fail closed): ${rec.code}: ${rec.message}`)
+        log.warn?.(`节点小宝 remote access unavailable (fail closed): ${rec.code}: ${rec.message}`)
         settleReady(currentStatus())
       }
       return stop
@@ -772,7 +772,7 @@ function mountJdxb(ctx, config, log) {
       keyView = UNAVAILABLE_KEY_VIEW
       mountRouteAndEvents()
       const rec = errorRecord(initialKeyError, 'ERR_JDXB_INGRESS_CONFIG')
-      log.warn?.(`JDXB remote access unavailable (fail closed): ${rec.code}: ${rec.message}`)
+      log.warn?.(`节点小宝 remote access unavailable (fail closed): ${rec.code}: ${rec.message}`)
       settleReady(currentStatus())
       return stop
     }
@@ -838,7 +838,7 @@ function mountJdxb(ctx, config, log) {
             const err = outcome.error || persistFailedError()
             applyKeyUnavailable(liveFailure || err)
             const rec = errorRecord(liveFailure || err, 'JDXB_SECRET_PERSIST_FAILED')
-            log.warn?.(`JDXB access secret auto-generation failed closed: ${rec.code}: ${rec.message}`)
+            log.warn?.(`节点小宝 access secret auto-generation failed closed: ${rec.code}: ${rec.message}`)
             if (reconfigureRequested) scheduleReconfigureWorker()
             else settleReady(currentStatus())
             return
@@ -872,13 +872,13 @@ function mountJdxb(ctx, config, log) {
       currentError = err
       runtime = null
       const rec = errorRecord(err, 'ERR_JDXB_SETUP')
-      log.warn?.(`JDXB remote access unavailable (fail closed): ${rec.code}: ${rec.message}`)
+      log.warn?.(`节点小宝 remote access unavailable (fail closed): ${rec.code}: ${rec.message}`)
       settleReady(currentStatus())
     }
     return stop
   } catch (err) {
     const rec = errorRecord(err, 'ERR_JDXB_SETUP')
-    log.warn?.(`JDXB remote access unavailable (fail closed): ${rec.code}: ${rec.message}`)
+    log.warn?.(`节点小宝 remote access unavailable (fail closed): ${rec.code}: ${rec.message}`)
     if (runtime) {
       // 理论上 runtime 之前的同步构造已完成；若后续注册出错，仍释放可能已创建的资源。
       try { runtime.stop() } catch { /* ignore */ }
@@ -888,9 +888,9 @@ function mountJdxb(ctx, config, log) {
   }
 }
 
-// ── Legacy UUMit/frp 兼容路径（仅显式 mode:'uumit'，动态加载，默认 JDXB 路径不导入）──────
+// ── Legacy UUMit/frp 兼容路径（仅显式 mode:'uumit'，动态加载，默认节点小宝路径不导入）──────
 
-// 目录选择器接管：仅旧 UUMit 浏览器面板需要；默认 JDXB 模式不禁用宿主选择器也不提供该门。
+// 目录选择器接管：仅旧 UUMit 浏览器面板需要；默认节点小宝模式不禁用宿主选择器也不提供该门。
 const PICKER_GATE = 'uumitRemotePickerGate'
 
 function releasePickerGate(ctx, log) {
@@ -1085,7 +1085,7 @@ function mountLegacyFull(ctx, config, compat, log, deps) {
 }
 
 async function mountLegacy(ctx, rawConfig, log) {
-  // 只有显式 mode:'uumit' 才走到这里；动态 import 让默认 JDXB 路径不加载旧控制面/UI 模块。
+  // 只有显式 mode:'uumit' 才走到这里；动态 import 让默认节点小宝路径不加载旧控制面/UI 模块。
   const [{ RemoteAgent }, { Store, defaultHome }, { createTunnelServer }, { createManagementHandler }, { registerTool }, { LOCAL_ONLY_PREFIX }] = await Promise.all([
     import('./src/agent.js'),
     import('./src/control/store.js'),
@@ -1116,7 +1116,7 @@ async function mountLegacy(ctx, rawConfig, log) {
 }
 
 /**
- * Cordis 插件入口。默认返回 JDXB stop 函数（挂有 ready/status/snapshot/address/runtime 便于驱动与自检）。
+ * Cordis 插件入口。默认返回节点小宝 stop 函数（挂有 ready/status/snapshot/address/runtime 便于驱动与自检）。
  * 显式 mode:'uumit' 返回 Promise<stop function>（动态加载旧 UUMit/frp legacy）。
  */
 export function apply(ctx, config = {}) {
@@ -1126,7 +1126,7 @@ export function apply(ctx, config = {}) {
     mode = resolvePluginMode(config)
   } catch (err) {
     const rec = errorRecord(err, 'ERR_JDXB_PLUGIN_MODE')
-    log.warn?.(`JDXB remote access unavailable (fail closed): ${rec.code}: ${rec.message}`)
+    log.warn?.(`节点小宝 remote access unavailable (fail closed): ${rec.code}: ${rec.message}`)
     return mountJdxbUnavailable(ctx, { error: rec, log })
   }
   if (mode === 'uumit') return mountLegacy(ctx, config, log)

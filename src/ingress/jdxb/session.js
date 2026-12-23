@@ -1,4 +1,4 @@
-// JDXB 会话令牌：不透明签名令牌 + HttpOnly Cookie；签名密钥由访问秘密做用途分离派生。
+// 节点小宝会话令牌：不透明签名令牌 + HttpOnly Cookie；签名密钥由访问秘密做用途分离派生。
 import crypto from 'node:crypto'
 
 export const SESSION_COOKIE_NAME = 'jdxb_session'

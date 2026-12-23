@@ -1,10 +1,10 @@
-# dsh-jdxb · JDXB 远程访问插件
+# dsh-jdxb · 节点小宝远程访问插件
 
 [English README](README.en.md) · [Android 客户端](https://github.com/daominwang/dsh-jdxb-remote-app) · [架构说明](docs/architecture.md)
 
 `dsh-jdxb` 是一个给 [DeepSeek Harness（DSH）](https://github.com/deepseek-ai) 使用的**单主人私有远程访问插件**。它把运行在电脑上的 DSH Web 服务经自有访问密钥和签名会话，暴露到插件唯一受控的入站入口，让你可以从手机或其他电脑继续使用这台电脑上的 DSH。
 
-> **项目状态：实验性预览版，尚未发布到 npm。** 本仓库是从 MIT 许可的上游 [dsh-uumit-remote](https://github.com/uumit-ai/dsh-uumit-remote) 衍生的 JDXB 改造版，包名为 `dsh-jdxb`。请阅读[安全模型](#安全模型)和[已知限制](#已知限制)后再部署。
+> **项目状态：实验性预览版，已发布到 npm（[`dsh-jdxb`](https://www.npmjs.com/package/dsh-jdxb)，`beta` 标签）。** 本仓库基于 MIT 许可的上游 [dsh-uumit-remote](https://github.com/uumit-ai/dsh-uumit-remote) 改造，以节点小宝（原内部代号 JDXB）作为默认远程访问方式；npm 包名与内部配置键仍为 `dsh-jdxb` / `jdxb` 以保证兼容。请阅读[安全模型](#安全模型)和[已知限制](#已知限制)后再部署。
 
 ## 它做什么
 
@@ -50,17 +50,20 @@ JdxbIngress（src/ingress/jdxb）
 
 ## 安装
 
-当前尚未发布到 npm，请从源码本地安装。不同 DSH 版本的插件命令可能不同，以下为示例，请以你的 DSH 版本文档或桌面插件管理界面为准。
+本插件已发布到 npm（包名 `dsh-jdxb`，当前预览版可通过 `beta` 标签获取）。推荐在 DSH 桌面端插件管理界面搜索并安装 `dsh-jdxb`；也可以从源码本地安装。不同 DSH 版本的插件命令可能不同，以下均为示例，请以你的 DSH 文档或插件管理界面为准。
 
 ```bash
+# 示例：安装 npm 上的预览版
+dsh plugin --profile web add dsh-jdxb@beta
+
+# 或从源码本地安装：先获取仓库，再把工作树以本地路径链接进 web profile
 git clone https://github.com/daominwang/dsh-jdxb-remote.git
 cd dsh-jdxb-remote
-# 示例：把工作树以本地路径链接进 web profile；命令语法以你的 DSH 版本为准
 dsh plugin --profile web add link:<本仓库的绝对路径>
 # 重启 dsh web，或在桌面端重载插件
 ```
 
-DSH 桌面端也可以通过官方插件管理界面以本地目录方式安装。包内 [cordis.patch.yml](cordis.patch.yml) 只插入本插件并设置 `mode: jdxb`。
+DSH 桌面端可以通过官方插件管理界面安装 npm 包，也可以选择本地目录。包内 [cordis.patch.yml](cordis.patch.yml) 只插入本插件并设置 `mode: jdxb`。
 
 ## 快速开始
 
@@ -94,7 +97,7 @@ DSH 桌面端也可以通过官方插件管理界面以本地目录方式安装�
    - `publicUrl` 必须等于浏览器实际访问的 origin：`https://` 外部域名，或仅 `jdxb-mesh` 下允许的 `http://<100.64.0.0/10 规范 IPv4>:<同端口>`。不能填 DSH 桌面自身的回环地址。
 
 3. **打开本机 DSH 的插件详情页**
-   在「插件 → JDXB 远程访问（`dsh-jdxb`）」中查看实际生效的入口与完整登录地址（`publicUrl + /__jdxb/login`）。新装且完全没有任何密钥来源时，插件会生成高熵随机访问密钥并经 DSH 配置持久化；也可以手工填写或点击“随机生成”。远程页面只用于输入访问密钥登录，不能读取密钥或修改入口。
+   在「插件 → 节点小宝远程访问（`dsh-jdxb`）」中查看实际生效的入口与完整登录地址（`publicUrl + /__jdxb/login`）。新装且完全没有任何密钥来源时，插件会生成高熵随机访问密钥并经 DSH 配置持久化；也可以手工填写或点击“随机生成”。远程页面只用于输入访问密钥登录，不能读取密钥或修改入口。
 
 4. **远程登录**
    在手机或其他电脑打开详情页展示的完整登录地址，输入访问密钥。会话默认 12 小时；退出或密钥轮换后需重新登录。
@@ -122,7 +125,7 @@ DSH 桌面端也可以通过官方插件管理界面以本地目录方式安装�
 | `accessSecret` | `JDXB_ACCESS_SECRET` | 无 | 兼容旧来源，不推荐内联或放环境变量 |
 | `accessSecretFile` | `JDXB_ACCESS_SECRET_FILE` | 无 | 兼容旧文件来源；POSIX 要求 `0600` 等仅主人可读权限，Windows 仅接受普通文件、未验证 ACL 强度 |
 
-未列出的普通未知 `jdxb` 键目前被忽略；与权限相关的键（如 `mode`、`tier`、`visibility`、`allowPublic`）只接受缺省或 `private`，其他值或相关环境变量会被拒绝。旧的 UUMit/frp 配置（`apiBase`、`serviceName`、`autoConnect`、`UUMIT_*` 等）不属于默认 JDXB 模式。
+未列出的普通未知 `jdxb` 键目前被忽略；与权限相关的键（如 `mode`、`tier`、`visibility`、`allowPublic`）只接受缺省或 `private`，其他值或相关环境变量会被拒绝。旧的 UUMit/frp 配置（`apiBase`、`serviceName`、`autoConnect`、`UUMIT_*` 等）不属于默认节点小宝模式。
 
 ## 安全模型
 
@@ -137,7 +140,7 @@ DSH 桌面端也可以通过官方插件管理界面以本地目录方式安装�
 
 ## 已知限制
 
-- **实验性项目**：尚未发布 npm 包；API、配置和文档可能变化，按现状提供、不附带任何保证。
+- **实验性预览版**：API、配置和文档可能变化，按现状提供、不附带任何保证。
 - **真实外部环境需自行验收**：仓库的自动化以本地回环、模拟网关和独立进程测试为主，不构成对节点小宝公网映射、DNS、TLS、真实手机到端到端链路的验证。请在自己的网络环境中实测。
 - **上游已知缺陷 DEFECT-JDXB-UPSTREAM-01**：DSH 已发出响应头后中途断连时，复用的原 `LoopbackProxy` 不会及时销毁下游响应，客户端可能挂起到自身超时；后续新请求仍正常。这是上游既有行为，本改造未修复。
 - **仅单主人**：不支持多用户、邀请、按人授权、按成员撤销；访问密钥等同于主人全部权限。轮换后不强制立即断开活跃长连接。
@@ -152,7 +155,7 @@ DSH 桌面端也可以通过官方插件管理界面以本地目录方式安装�
 
 ```bash
 npm test                 # 单元/集成测试
-npm run test:jdxb        # JDXB 独立子进程端到端测试
+npm run test:jdxb        # 节点小宝独立子进程端到端测试
 npm run selfcheck:jdxb   # 本地模拟链路自检
 node scripts/check-compat.mjs
 ```

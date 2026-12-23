@@ -385,7 +385,7 @@ test('目录选择器门（legacy 模式）：启动时没有旧选择器就直�
   }
 })
 
-test('清单补丁：默认显式进入 JDXB 模式，不接管宿主目录选择器也不注入旧浏览器端', () => {
+test('清单补丁：默认显式进入 节点小宝模式，不接管宿主目录选择器也不注入旧浏览器端', () => {
   const yml = readFileSync(new URL('../cordis.patch.yml', import.meta.url), 'utf8')
   assert.doesNotMatch(yml, /!!js/)
   assert.match(yml, /- insert:\s+- id: uumit-remote\s+name: 'dsh-jdxb'\s+config:\s+mode: jdxb/)
@@ -500,7 +500,7 @@ test('插件入口（显式 mode:uumit legacy）：用 Cordis effect 释放资�
   }
 })
 
-// ── JDXB 默认模式装配与安全边界测试 ───────────────────────────────────────────
+// ── 节点小宝默认模式装配与安全边界测试 ───────────────────────────────────────────
 
 function isolateJdxbEnv() {
   const saved = {}
@@ -638,7 +638,7 @@ function startRecordingDsh() {
   })
 }
 
-test('JDXB 默认模式：缺少配置 fail closed，不注册旧 UUMit 路由/工具/侧栏，不联网、不读旧凭据', async () => {
+test('节点小宝默认模式：缺少配置 fail closed，不注册旧 UUMit 路由/工具/侧栏，不联网、不读旧凭据', async () => {
   const restoreEnv = isolateJdxbEnv()
   const dir = mkdtempSync(join(tmpdir(), 'jdxb-plugin-default-'))
   const stateDir = join(dir, 'state')
@@ -655,7 +655,7 @@ test('JDXB 默认模式：缺少配置 fail closed，不注册旧 UUMit 路由/�
       assert.equal(st.ingress, null)
       assert.equal(st.last_error.code, 'JDXB_INGRESS_CONFIG_INVALID')
       assert.deepEqual(calls, [], '启动失败路径不得发起任何出站请求')
-      assert.equal(existsSync(stateDir), false, 'JDXB 模式不得创建/读取旧 UUMit 状态目录')
+      assert.equal(existsSync(stateDir), false, '节点小宝模式不得创建/读取旧 UUMit 状态目录')
       assert.deepEqual(h.routes.map((r) => [r.kind, r.path, r.auth]), [['prefix', '/jdxb-remote', 'anonymous']])
       assert.ok(!h.routes.some((r) => String(r.path).includes('/uumit-remote')), '不得注册旧管理路由')
       assert.equal(h.tools.length, 0, '不得注册旧 UUMit Agent 工具')
@@ -673,7 +673,7 @@ test('JDXB 默认模式：缺少配置 fail closed，不注册旧 UUMit 路由/�
   }
 })
 
-test('JDXB 默认模式：非法 mode/配置一律 fail closed，不回显秘密、不监听、不回退 UUMit', async () => {
+test('节点小宝默认模式：非法 mode/配置一律 fail closed，不回显秘密、不监听、不回退 UUMit', async () => {
   const restoreEnv = isolateJdxbEnv()
   const secret = newSecret()
   const shortCandidate = 'too-short-secret'
@@ -711,7 +711,7 @@ test('JDXB 默认模式：非法 mode/配置一律 fail closed，不回显秘密
   }
 })
 
-test('JDXB 默认装配：合法配置驱动真实回环 carrier → 鉴权 ingress → 原 proxy/InnerAuth → DSH，并暴露安全本机状态', async () => {
+test('节点小宝默认装配：合法配置驱动真实回环 carrier → 鉴权 ingress → 原 proxy/InnerAuth → DSH，并暴露安全本机状态', async () => {
   const restoreEnv = isolateJdxbEnv()
   const PUBLIC = 'https://dsh.example.test'
   const secret = newSecret()
@@ -734,7 +734,7 @@ test('JDXB 默认装配：合法配置驱动真实回环 carrier → 鉴权 ingr
       stop = plugin.apply(h.ctx, { home: stateDir, apiBase: 'http://127.0.0.1:9', jdxb: { sessionTtlSec: 30 } })
       assert.equal(typeof stop, 'function')
       st = await stop.ready
-      assert.deepEqual(calls, [], 'JDXB 装配/启动期间不得发起任何出站请求')
+      assert.deepEqual(calls, [], '节点小宝装配/启动期间不得发起任何出站请求')
     })
     assert.equal(st.mode, 'jdxb')
     assert.equal(st.state, 'listening')
@@ -747,7 +747,7 @@ test('JDXB 默认装配：合法配置驱动真实回环 carrier → 鉴权 ingr
     assert.equal(st.listener.url, 'http://127.0.0.1:' + st.listener.port + '/')
     assert.equal(st.public_url, PUBLIC)
     assert.deepEqual(st.ingress, { mode: 'private', publicUrl: PUBLIC, scheme: 'https', host: 'dsh.example.test', sessionTtlSec: 600, secureCookie: true })
-    assert.equal(existsSync(stateDir), false, 'JDXB 模式不创建/读取旧 UUMit 状态目录')
+    assert.equal(existsSync(stateDir), false, '节点小宝模式不创建/读取旧 UUMit 状态目录')
     assert.deepEqual(h.routes.map((r) => [r.kind, r.path, r.auth]), [['prefix', '/jdxb-remote', 'anonymous']])
     assert.equal(h.tools.length, 0)
     assert.equal(h.provided.length, 0)
@@ -755,7 +755,7 @@ test('JDXB 默认装配：合法配置驱动真实回环 carrier → 鉴权 ingr
     assert.equal(dsh.issued(), 0)
     const port = st.listener.port
     const logs = h.logs.join('\n')
-    assert.match(logs, /JDXB loopback ingress listening on http:\/\/127\.0\.0\.1:\d+\//)
+    assert.match(logs, /节点小宝 loopback ingress listening on http:\/\/127\.0\.0\.1:\d+\//)
     assert.match(logs, /external mapping NOT verified/)
     assert.match(logs, /public reachability is NOT verified/)
     assert.match(logs, /listening/)
@@ -773,7 +773,7 @@ test('JDXB 默认装配：合法配置驱动真实回环 carrier → 鉴权 ingr
     assert.match(page.headers['content-type'], /text\/html/)
     assert.equal(page.headers['cache-control'], 'no-store')
     assert.match(page.headers['content-security-policy'], /default-src 'none'/)
-    assert.match(page.text, /JDXB 远程访问 · 本机状态/)
+    assert.match(page.text, /节点小宝远程访问 · 本机状态/)
     assert.ok(page.text.includes(st.listener.url))
     assert.ok(page.text.includes(PUBLIC))
     assert.match(page.text, /不代表节点小宝公网映射已连通/)
@@ -874,7 +874,7 @@ test('JDXB 默认装配：合法配置驱动真实回环 carrier → 鉴权 ingr
     assert.equal(first.headers['x-uumit-caller-id'], undefined)
     assert.equal(first.headers['x-uumit-grant-id'], undefined)
     assert.equal(first.headers['x-uumit-dsh-remote'], '1')
-    assert.ok(!JSON.stringify(dsh.seen).includes(token), 'JDXB 会话令牌不得到达 DSH')
+    assert.ok(!JSON.stringify(dsh.seen).includes(token), '节点小宝会话令牌不得到达 DSH')
     assert.ok(!JSON.stringify(dsh.seen).includes(secret), '访问秘密不得到达 DSH')
 
     // 已认证 POST：请求体原样转发，内部凭据缓存复用；响应不泄露 DSH Set-Cookie。
@@ -922,7 +922,7 @@ test('JDXB 默认装配：合法配置驱动真实回环 carrier → 鉴权 ingr
   }
 })
 
-test('JDXB 默认启动路径不加载旧 UUMit/frp/UI 模块（子进程 registerHooks 实测）', () => {
+test('节点小宝默认启动路径不加载旧 UUMit/frp/UI 模块（子进程 registerHooks 实测）', () => {
   const restoreEnv = isolateJdxbEnv()
   const secret = newSecret()
   const dir = mkdtempSync(join(tmpdir(), 'jdxb-plugin-lazy-'))
@@ -952,13 +952,13 @@ test('JDXB 默认启动路径不加载旧 UUMit/frp/UI 模块（子进程 regist
     const out = JSON.parse(child.stdout)
     assert.equal(out.state, 'listening')
     const local = out.hits.filter((u) => u.includes('/src/') || u.endsWith('/index.js'))
-    assert.ok(local.some((u) => u.endsWith('/src/carrier/jdxb/carrier.js')), '应加载 JDXB carrier')
-    assert.ok(local.some((u) => u.endsWith('/src/ingress/jdxb/index.js')), '应加载 JDXB ingress')
+    assert.ok(local.some((u) => u.endsWith('/src/carrier/jdxb/carrier.js')), '应加载 节点小宝 carrier')
+    assert.ok(local.some((u) => u.endsWith('/src/ingress/jdxb/index.js')), '应加载 节点小宝 ingress')
     assert.ok(local.some((u) => u.endsWith('/src/proxy/loopback.js')), '应复用原 LoopbackProxy')
     assert.ok(local.some((u) => u.endsWith('/src/proxy/inner-auth.js')), '应复用原 InnerAuth')
     const forbidden = ['/src/agent.js', '/src/tool.js', '/src/tunnel.js', '/src/ui/routes.js', '/src/ui/static/', '/src/frp/', '/src/control/', '/client.js']
     const loadedForbidden = local.filter((u) => forbidden.some((p) => u.includes(p)))
-    assert.deepEqual(loadedForbidden, [], '默认 JDXB 路径不得加载旧 UUMit/frp/控制面/UI 模块: ' + loadedForbidden.join(', '))
+    assert.deepEqual(loadedForbidden, [], '默认 节点小宝路径不得加载旧 UUMit/frp/控制面/UI 模块: ' + loadedForbidden.join(', '))
     const allLogs = out.logs.join('\n')
     assert.match(allLogs, /public reachability is NOT verified/)
     assert.ok(!allLogs.includes(secret))
@@ -969,7 +969,7 @@ test('JDXB 默认启动路径不加载旧 UUMit/frp/UI 模块（子进程 regist
   }
 })
 
-test('JDXB 默认装配：端口被占用时 carrier.start 失败 fail closed（EADDRINUSE，不换端口、不降级）', async () => {
+test('节点小宝默认装配：端口被占用时 carrier.start 失败 fail closed（EADDRINUSE，不换端口、不降级）', async () => {
   const restoreEnv = isolateJdxbEnv()
   const secret = newSecret()
   const dir = mkdtempSync(join(tmpdir(), 'jdxb-plugin-busy-'))

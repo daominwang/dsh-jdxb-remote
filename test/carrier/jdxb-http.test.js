@@ -266,12 +266,12 @@ test('处理器异常：同步抛错与 Promise 拒绝在未发头时回 500，�
   assert.equal(carrier.snapshot().state, 'listening')
   assert.equal(carrier.snapshot().lastError, null)
   assert.equal(warnings.length, 1)
-  assert.equal(warnings[0], 'JDXB carrier: request handler failed')
+  assert.equal(warnings[0], '节点小宝 carrier: request handler failed')
   const second = await request(snap.address.url + 'async-reject', { headers: { Cookie: 'jdxb_session=SECRET-COOKIE-VALUE' } })
   assert.equal(second.statusCode, 500)
   assert.equal(second.body.toString('utf8'), '{"error":"JDXB_CARRIER_HANDLER_ERROR"}')
   assert.equal(warnings.length, 2)
-  assert.equal(warnings[1], 'JDXB carrier: request handler failed')
+  assert.equal(warnings[1], '节点小宝 carrier: request handler failed')
   for (const text of [first.body.toString(), second.body.toString(), ...warnings]) {
     for (const sentinel of ['SECRET-TOKEN-SYNC', 'SECRET-TOKEN-ASYNC', 'SECRET-COOKIE-VALUE', 'SECRET-AUTH-VALUE', 'SECRET-BODY-VALUE', 'sync-throw', 'async-reject', 'boom']) {
       assert.ok(!text.includes(sentinel), 'leaked ' + sentinel + ' in ' + text)
@@ -320,8 +320,8 @@ test('处理器异常：响应头已发出后拒绝/抛错会销毁响应，后�
   assert.equal(carrier.snapshot().state, 'listening')
   assert.equal(carrier.snapshot().lastError, null)
   assert.equal(warnings.length, 2)
-  assert.equal(warnings[0], 'JDXB carrier: request handler failed')
-  assert.equal(warnings[1], 'JDXB carrier: request handler failed')
+  assert.equal(warnings[0], '节点小宝 carrier: request handler failed')
+  assert.equal(warnings[1], '节点小宝 carrier: request handler failed')
   for (const text of warnings.concat(JSON.stringify(lateReject), JSON.stringify(lateSync))) {
     assert.ok(!text.includes('SECRET-LATE-TOKEN'))
     assert.ok(!text.includes('late-reject'))
@@ -399,8 +399,8 @@ test('upgrade 异常：同步抛错与 Promise 拒绝只销毁该 socket，不�
     socket.destroy()
   }
   assert.equal(warnings.length, 2)
-  assert.equal(warnings[0], 'JDXB carrier: upgrade handler failed')
-  assert.equal(warnings[1], 'JDXB carrier: upgrade handler failed')
+  assert.equal(warnings[0], '节点小宝 carrier: upgrade handler failed')
+  assert.equal(warnings[1], '节点小宝 carrier: upgrade handler failed')
   for (const text of warnings) {
     for (const sentinel of ['SECRET-UPGRADE-TOKEN', 'SECRET-UPGRADE-COOKIE', '/sync-fail', '/async-fail']) assert.ok(!text.includes(sentinel))
   }

@@ -4,7 +4,7 @@
 
 `dsh-jdxb` is a **single-owner, private remote-access plugin** for [DeepSeek Harness (DSH)](https://github.com/deepseek-ai). It exposes the DSH web service running on your computer through one controlled ingress protected by your own access key and signed session cookie, so you can keep using that DSH from a phone or another computer.
 
-> **Status: experimental preview, not yet published to npm.** This repository is a JDXB derivative of the MIT-licensed upstream [dsh-uumit-remote](https://github.com/uumit-ai/dsh-uumit-remote). Read the [security model](#security-model) and [known limitations](#known-limitations) before deploying it.
+> **Status: experimental preview, published on npm as [`dsh-jdxb`](https://www.npmjs.com/package/dsh-jdxb) (`beta` tag).** This repository is a fork of the MIT-licensed upstream [dsh-uumit-remote](https://github.com/uumit-ai/dsh-uumit-remote) that uses 节点小宝 (NodeBabyLink, formerly referred to internally as JDXB) as its default remote-access path. The npm package name and internal configuration keys remain `dsh-jdxb` / `jdxb` for compatibility. Read the [security model](#security-model) and [known limitations](#known-limitations) before deploying it.
 
 ## Features
 
@@ -50,12 +50,15 @@ See [docs/architecture.md](docs/architecture.md) for module boundaries.
 
 ## Installation
 
-There is no npm release yet; install from source. Plugin command syntax differs between DSH versions — treat the following as an example and check your DSH documentation or desktop plugin manager.
+The plugin is published on npm as `dsh-jdxb`; the current preview is available under the `beta` tag. Install it through the DSH Desktop plugin manager, or build/load it from source. Plugin command syntax differs between DSH versions — the following are examples only; check your DSH documentation or plugin manager.
 
 ```bash
+# Example: install the npm preview
+dash plugin --profile web add dsh-jdxb@beta
+
+# Or install from source: clone the repository, then link the working tree
 git clone https://github.com/daominwang/dsh-jdxb-remote.git
 cd dsh-jdxb-remote
-# Example only: link the working tree into a web profile
 dsh plugin --profile web add link:<absolute-path-to-this-repository>
 # Restart dsh web, or reload the plugin in DSH Desktop
 ```
@@ -88,7 +91,7 @@ The bundled [cordis.patch.yml](cordis.patch.yml) inserts only this plugin with `
    - Set a fixed non-zero `ingressPort` for real use. The code default `0` requests an ephemeral port and exists only for tests and legacy compatibility.
    - `publicUrl` must be the origin the browser actually visits: `https://…`, or in `jdxb-mesh` mode only `http://<canonical IPv4 in 100.64.0.0/10>:<same port>`. Do not use the desktop's own loopback origin.
 
-3. **Open the plugin details page in local DSH.** Under Plugins → JDXB Remote Access (`dsh-jdxb`), view or copy the effective login URL (`publicUrl + /__jdxb/login`). On a fresh install with no key source at all, a random high-entropy key is generated and persisted through DSH configuration. You can also enter one or generate another. Remote pages can only submit the key to sign in; they cannot read it or edit ingress settings.
+3. **Open the plugin details page in local DSH.** Under Plugins → 节点小宝 Remote Access (`dsh-jdxb`), view or copy the effective login URL (`publicUrl + /__jdxb/login`). On a fresh install with no key source at all, a random high-entropy key is generated and persisted through DSH configuration. You can also enter one or generate another. Remote pages can only submit the key to sign in; they cannot read it or edit ingress settings.
 
 4. **Sign in remotely.** Open the full login URL from the details page on the phone or other computer and enter the access key. Sessions last 12 hours by default.
 
@@ -130,7 +133,7 @@ Unknown ordinary `jdxb` keys are ignored. Permission-related keys such as `mode`
 
 ## Known limitations
 
-- **Experimental preview.** Not yet on npm; APIs, configuration and documentation may change. Provided as-is, without warranty.
+- **Experimental preview.** APIs, configuration and documentation may change. Provided as-is, without warranty.
 - **Real external networks are your acceptance test.** Automated tests use local loopback, mock gateways and isolated subprocesses. They do not prove that a particular NodeBabyLink public mapping, DNS/TLS setup or real phone-to-desktop path works. Test it in your own environment.
 - **Known upstream defect DEFECT-JDXB-UPSTREAM-01.** If DSH disconnects after sending response headers, the reused upstream `LoopbackProxy` does not promptly tear down the downstream response and the client may hang until its own timeout. Later requests still work. This fork does not fix it.
 - **One owner only.** No multi-user accounts, invitations, per-person grants or revocation. The access key equals full owner authority. Rotation does not force-close active long-lived connections.
@@ -144,7 +147,7 @@ Requires Node.js 22.19+ or 24+. Tests use only Node built-ins:
 
 ```bash
 npm test                 # unit and integration tests
-npm run test:jdxb        # isolated subprocess end-to-end tests for JDXB
+npm run test:jdxb        # isolated subprocess end-to-end tests for 节点小宝
 npm run selfcheck:jdxb   # local simulated-link self-check
 node scripts/check-compat.mjs
 ```

@@ -58,7 +58,7 @@ ctx.webServer.getOrigin()       本机 DSH Web origin（仅回环）
 ## 5. 测试结构
 
 - `test/*.test.js`、`test/key/`、`test/carrier/`、`test/ingress/`：单元与本地集成测试，使用临时回环端口和模拟宿主。
-- `test/e2e/jdxb-independent.test.js`：独立子进程运行的 JDXB 链路端到端测试。
+- `test/e2e/jdxb-independent.test.js`：独立子进程运行的节点小宝链路端到端测试。
 - `scripts/jdxb-selfcheck.mjs`：本地模拟自检；只验证模拟链路，不代表真实外部网络已验收。
 
 历史内部验收记录不随公开仓库分发。测试结果请以当前版本在本地的实际运行结果为准。

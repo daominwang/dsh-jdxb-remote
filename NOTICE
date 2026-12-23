@@ -8,10 +8,12 @@ This repository is a modified derivative of dsh-uumit-remote:
 
 The upstream project and its authors retain all rights in their original work.
 The upstream MIT copyright and permission notice are retained verbatim in
-LICENSE. Modifications in this fork include, among others: a JDXB-owned
-loopback or opt-in virtual-network ingress as the default path, access-key and
-ingress-port management in the plugin details page, documentation curated for
-public release, and separation of the Android client into its own repository.
+LICENSE. Modifications in this fork include, among others: a default
+single-owner remote-access path built for 节点小宝 (NodeBabyLink), with loopback
+or opt-in virtual-network ingress; access-key and ingress-port management in
+the plugin details page; public-facing display names changed from the internal
+JDXB codename to 节点小宝; documentation curated for public release; and
+separation of the Android client into its own repository.
 This fork is not an official release of, and is not endorsed by, UUMit.
 
 The upstream and modified implementation contains an independent JavaScript

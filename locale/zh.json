@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "JDXB 远程访问",
+    "title": "节点小宝远程访问",
     "description": "在插件详情页设置访问密钥，用于从手机或其他电脑登录并使用这台 DSH。",
     "detail": "docs/DETAIL.zh.md"
   }

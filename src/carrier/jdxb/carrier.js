@@ -1,4 +1,4 @@
-// JDXB loopback carrier: an HTTP/1.1 ingress listener bound only to 127.0.0.1.
+// 节点小宝 loopback carrier: an HTTP/1.1 ingress listener bound only to 127.0.0.1.
 // It is transport plumbing: it validates listener configuration, delegates each
 // request/upgrade to injected handlers, and owns lifecycle, address and errors.
 import { EventEmitter } from 'node:events'
@@ -14,14 +14,14 @@ const SAFE_TAG = /^[A-Za-z0-9_.-]{1,64}$/
 
 function normalizeError(err, fallbackCode) {
   let code = fallbackCode
-  let message = 'JDXB carrier error'
+  let message = '节点小宝 carrier error'
   if (err && typeof err === 'object') {
     if (typeof err.code === 'string' && SAFE_TAG.test(err.code)) code = err.code
     if (typeof err.message === 'string' && err.message.length > 0) message = err.message
   } else if (typeof err === 'string' && err.length > 0) {
     message = err
   }
-  message = message.replace(/[\u0000-\u001f\u007f]+/g, ' ').slice(0, 500) || 'JDXB carrier error'
+  message = message.replace(/[\u0000-\u001f\u007f]+/g, ' ').slice(0, 500) || '节点小宝 carrier error'
   return { code, message }
 }
 
@@ -33,7 +33,7 @@ function carrierError(err, fallbackCode = 'ERR_JDXB_CARRIER') {
 }
 
 function cancellationError() {
-  const error = new Error('JDXB carrier start was cancelled by stop()')
+  const error = new Error('节点小宝 carrier start was cancelled by stop()')
   error.code = 'ECANCELED'
   return error
 }
@@ -247,7 +247,7 @@ export class JdxbCarrier extends EventEmitter {
     const valid = bound && typeof bound === 'object' && bound.address === configuredHost &&
       typeof bound.port === 'number' && Number.isInteger(bound.port) && bound.port >= 1 && bound.port <= 65535
     if (!valid) {
-      const err = new Error('JDXB carrier listener did not bind to the configured IPv4 host')
+      const err = new Error('节点小宝 carrier listener did not bind to the configured IPv4 host')
       err.code = 'ERR_JDXB_CARRIER_BIND'
       this._failListening(attempt, err)
       return
@@ -482,7 +482,7 @@ export class JdxbCarrier extends EventEmitter {
 
   _requestHandlerFailed(req, res) {
     // Fixed warning text only: thrown values may contain request or credential data.
-    this._warn('JDXB carrier: request handler failed')
+    this._warn('节点小宝 carrier: request handler failed')
     if (!res || res.destroyed) return
     try {
       if (res.headersSent) {
@@ -518,7 +518,7 @@ export class JdxbCarrier extends EventEmitter {
 
   _upgradeHandlerFailed(socket) {
     // Fixed warning text only: never log handler messages, headers or request data.
-    this._warn('JDXB carrier: upgrade handler failed')
+    this._warn('节点小宝 carrier: upgrade handler failed')
     this._destroySocket(socket)
   }
 

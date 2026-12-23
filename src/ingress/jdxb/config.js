@@ -1,4 +1,4 @@
-// JDXB 入口配置：从 jdxb 子对象 / JDXB_* 环境变量 / 权限受限秘密文件读取。
+// 节点小宝入口配置：从 jdxb 子对象 / JDXB_* 环境变量 / 权限受限秘密文件读取。
 // 安全约束：错误信息只含字段名与原因，绝不回显访问秘密候选值或秘密文件内容。
 import fs from 'node:fs'
 import { JDXB_NETWORK_LOOPBACK, JDXB_NETWORK_MESH, isJdxbMeshIpv4Host } from '../../jdxb-network.js'
@@ -8,7 +8,7 @@ const MIN_SESSION_TTL_SEC = 1
 const MAX_SESSION_TTL_SEC = 2_592_000
 const MIN_SECRET_CHARS = 32
 const MAX_SECRET_FILE_BYTES = 16 * 1024
-// JDXB 不提供可验证的调用者身份与授权记录：只支持单主人 private。
+// 节点小宝不提供可验证的调用者身份与授权记录：只支持单主人 private。
 // mode/tier 等权限键是本入口的可选校验键（非新增必填字段）：只能缺省或为 'private'。
 const MODE_KEYS = ['mode', 'tier', 'accessMode', 'accessTier', 'callerTier', 'visibility', 'sharing', 'audience', 'access', 'permission']
 const FORBIDDEN_KEYS = ['public', 'granted', 'allowPublic', 'allowGranted', 'enablePublic', 'enableGranted']
@@ -69,7 +69,7 @@ function rejectUnsupportedModes(input, env) {
   for (const key of FORBIDDEN_KEYS) {
     if (!Object.prototype.hasOwnProperty.call(input, key)) continue
     if (input[key] === undefined || input[key] === null) continue
-    throw jdxbConfigError(key, 'granted/public sharing is not supported by JDXB ingress; only single-owner private mode is available')
+    throw jdxbConfigError(key, 'granted/public sharing is not supported by 节点小宝 ingress; only single-owner private mode is available')
   }
   for (const envKey of MODE_ENV_KEYS) {
     const value = readEnv(env, envKey)
@@ -106,7 +106,7 @@ export function normalizeJdxbPublicUrl(raw, field = 'publicUrl', network = JDXB_
       throw jdxbConfigError(
         field,
         network === JDXB_NETWORK_MESH
-          ? 'http is allowed only for loopback or JDXB virtual-network IPv4 hosts in 100.64.0.0/10'
+          ? 'http is allowed only for loopback or 节点小宝 virtual-network IPv4 hosts in 100.64.0.0/10'
           : 'http is only allowed for loopback hosts; non-loopback hosts require https',
       )
     }

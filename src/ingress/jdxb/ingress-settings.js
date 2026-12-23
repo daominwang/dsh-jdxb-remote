@@ -1,4 +1,4 @@
-// JDXB 入口端口/公开 origin 的可编辑设置辅助：解除 volatile 引用、校验端口与 publicUrl 同步、识别环境变量覆盖。
+// 节点小宝入口端口/公开 origin 的可编辑设置辅助：解除 volatile 引用、校验端口与 publicUrl 同步、识别环境变量覆盖。
 // 约束：错误只含字段与固定原因，绝不回显配置值或秘密；环境变量非空时页面只读。
 import { normalizeJdxbPublicUrl } from './config.js'
 import { JDXB_NETWORK_LOOPBACK, JDXB_NETWORK_MESH } from '../../jdxb-network.js'
@@ -11,7 +11,7 @@ export const JDXB_INGRESS_RETRY_PATH = '/jdxb-remote/api/ingress/retry'
 
 export class JdxbIngressSettingsError extends TypeError {
   constructor(field, message) {
-    super('invalid JDXB ingress settings: ' + field + ': ' + message)
+    super('invalid 节点小宝 ingress settings: ' + field + ': ' + message)
     this.name = 'JdxbIngressSettingsError'
     this.code = 'JDXB_INGRESS_SETTINGS_INVALID'
     this.field = field

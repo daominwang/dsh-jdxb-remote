@@ -1,6 +1,6 @@
 // t6 独立验证 harness 与端到端测试（非实现者编写；不修改生产源码）。
 // 链路：外部客户端 -> 独立子进程模拟的 TCP 转发器（模拟节点小宝网络承载，仅本地回环）
-//       -> 插件监听 127.0.0.1 的 JDXB carrier -> 自有会话鉴权 ingress -> 原 LoopbackProxy/InnerAuth -> mock DSH。
+//       -> 插件监听 127.0.0.1 的 节点小宝 carrier -> 自有会话鉴权 ingress -> 原 LoopbackProxy/InnerAuth -> mock DSH。
 // 注意：这是本地模拟，不代表真实节点小宝公网映射、TLS、头改写或真实 DSH 宿主行为；真实外部网络与真机行为需由使用者自行验收。
 import { test as nodeTest } from 'node:test'
 import assert from 'node:assert/strict'
@@ -913,7 +913,7 @@ export function rawHeaderNames(rawHeaders) {
 }
 
 // ── 端到端测试 A：完整本地模拟链路 ─────────────────────────────────────────────
-test('JDXB e2e 主链路：独立转发子进程 → carrier → 鉴权 ingress → 原 proxy/InnerAuth → mock DSH（首页/大请求体/流式/二进制/WebSocket）', async () => {
+test('节点小宝 e2e 主链路：独立转发子进程 → carrier → 鉴权 ingress → 原 proxy/InnerAuth → mock DSH（首页/大请求体/流式/二进制/WebSocket）', async () => {
   await withIsolatedEnv(async () => {
     const stack = await startStack({ jdxb: { sessionTtlSec: 600 } })
     const { dsh, host, forwarder, secret } = stack
@@ -932,7 +932,7 @@ test('JDXB e2e 主链路：独立转发子进程 → carrier → 鉴权 ingress 
       assert.equal(forwarder.targetPort, stack.status.listener.port)
       assert.notEqual(forwarder.pid, process.pid, '转发器必须是独立进程')
       assert.equal(forwarder.host, '127.0.0.1')
-      // 默认 JDXB 不注册旧工具/旧路由/选择器门/侧栏注入事件。
+      // 默认 节点小宝不注册旧工具/旧路由/选择器门/侧栏注入事件。
       assert.deepEqual(host.tools, [])
       assert.deepEqual(host.provided, [])
       assert.deepEqual(host.routes.map((r) => [r.kind, r.path, r.auth]), [['prefix', '/jdxb-remote', 'anonymous']])
@@ -943,7 +943,7 @@ test('JDXB e2e 主链路：独立转发子进程 → carrier → 鉴权 ingress 
       assert.equal(dsh.state.exchanges.length, 0)
       // 启动日志只含回环地址/配置公网 origin，不含秘密且明确映射未验证。
       let logs = host.logs.join('\n')
-      assert.ok(logs.includes('JDXB loopback ingress listening on ' + stack.status.listener.url))
+      assert.ok(logs.includes('节点小宝 loopback ingress listening on ' + stack.status.listener.url))
       assert.ok(logs.includes('external mapping NOT verified'))
       assert.ok(logs.includes('public reachability is NOT verified'))
       assert.ok(!logs.includes(secret))
@@ -1423,7 +1423,7 @@ export function runStaticAudit() {
     assert.match(yml, /mode:\s*jdxb/)
     assert.doesNotMatch(yml, /!!js|directory-picker|uumitRemotePickerGate|autoConnect/)
   })
-  check('S3', 'package.json 的 npm test 纳入 JDXB carrier 与 ingress 用例', () => {
+  check('S3', 'package.json 的 npm test 纳入 节点小宝 carrier 与 ingress 用例', () => {
     assert.match(pkg.scripts.test, /test\/carrier\/\*\.test\.js/)
     assert.match(pkg.scripts.test, /test\/ingress\/\*\.test\.js/)
     assert.match(pkg.scripts.test, /test\/\*\.test\.js/)
@@ -1511,7 +1511,7 @@ export function runStaticAudit() {
     assert.doesNotMatch(headers, /\[\s*['"]x-uumit-grant-id['"]/, '合成元数据不得包含 grant-id 数组项')
     assert.doesNotMatch(headers, /setOwn\(headers,\s*['"]x-uumit-grant-id/)
   })
-  check('S8', 'JDXB 默认路径不含 UUMit 控制面/节点小宝私有 API 猜测调用（静态扫描 default 区段与前缀模块）', () => {
+  check('S8', '节点小宝默认路径不含 UUMit 控制面/节点小宝私有 API 猜测调用（静态扫描 default 区段与前缀模块）', () => {
     const files = ['src/carrier/jdxb/carrier.js', 'src/carrier/jdxb/config.js', 'src/carrier/jdxb/index.js', 'src/ingress/jdxb/index.js', 'src/ingress/jdxb/config.js', 'src/ingress/jdxb/session.js', 'src/ingress/jdxb/headers.js', 'src/ingress/jdxb/login-page.js', 'src/ingress/jdxb/jdxb-management.js']
     for (const rel of files) {
       const text = read(rel)
@@ -1671,7 +1671,7 @@ export async function withNetworkInstrumentation(fn) {
 }
 
 // ── 端到端测试 B：安全边界 ─────────────────────────────────────────────────────
-test('JDXB e2e 安全边界：未认证/命名空间/伪造重复头/Origin-publicUrl 失配 fail closed；远程不可读本机状态', async () => {
+test('节点小宝 e2e 安全边界：未认证/命名空间/伪造重复头/Origin-publicUrl 失配 fail closed；远程不可读本机状态', async () => {
   await withIsolatedEnv(async () => {
     const stack = await startStack({ jdxb: { sessionTtlSec: 900 } })
     const { dsh, host, forwarder, secret } = stack
@@ -1878,7 +1878,7 @@ test('JDXB e2e 安全边界：未认证/命名空间/伪造重复头/Origin-publ
 })
 
 // ── 端到端测试 C1：错误秘密/篡改/重复或错名 Cookie/过期 ─────────────────────────
-test('JDXB e2e 会话安全：错误秘密/篡改/畸形/重复或错名 Cookie/无 Cookie 查询令牌/过期均拒绝且不触达 DSH', async () => {
+test('节点小宝 e2e 会话安全：错误秘密/篡改/畸形/重复或错名 Cookie/无 Cookie 查询令牌/过期均拒绝且不触达 DSH', async () => {
   await withIsolatedEnv(async () => {
     const stack = await startStack({ jdxb: { sessionTtlSec: 1 } })
     const { dsh, host, forwarder, secret } = stack
@@ -1989,7 +1989,7 @@ test('JDXB e2e 会话安全：错误秘密/篡改/畸形/重复或错名 Cookie/
 })
 
 // ── 端到端测试 C2：失败退避、伪造来源不分桶、成功复位 ───────────────────────────
-test('JDXB e2e 登录退避：非法格式/错误秘密连续失败后 429+Retry-After，不可用 XFF 分桶绕过，成功登录复位', async () => {
+test('节点小宝 e2e 登录退避：非法格式/错误秘密连续失败后 429+Retry-After，不可用 XFF 分桶绕过，成功登录复位', async () => {
   await withIsolatedEnv(async () => {
     const stack = await startStack({})
     const { dsh, host, forwarder, secret } = stack
@@ -2070,7 +2070,7 @@ test('JDXB e2e 登录退避：非法格式/错误秘密连续失败后 429+Retry
 })
 
 // ── 端到端测试 D：端口占用/断开/重启/秘密轮换 ───────────────────────────────────
-test('JDXB e2e 生命周期：端口占用 EADDRINUSE fail closed、停服断开、同秘密重启旧会话有效、轮换秘密旧会话失效、转发进程中断后恢复', async () => {
+test('节点小宝 e2e 生命周期：端口占用 EADDRINUSE fail closed、停服断开、同秘密重启旧会话有效、轮换秘密旧会话失效、转发进程中断后恢复', async () => {
   await withIsolatedEnv(async () => {
     const dsh = await startMockDsh()
     const secretA = newSecret()
@@ -2240,7 +2240,7 @@ test('JDXB e2e 生命周期：端口占用 EADDRINUSE fail closed、停服断开
 })
 
 // ── 端到端测试 D2：环境变量配置优先级与 fail closed ─────────────────────────────
-test('JDXB e2e 配置：非空 JDXB_* 环境变量覆盖内联配置；非法 publicUrl/ingressHost/mode 同步 fail closed 且不回显秘密', async () => {
+test('节点小宝 e2e 配置：非空 JDXB_* 环境变量覆盖内联配置；非法 publicUrl/ingressHost/mode 同步 fail closed 且不回显秘密', async () => {
   await withIsolatedEnv(async () => {
     const secretEnv = newSecret()
     const secretInline = newSecret()
@@ -2355,7 +2355,7 @@ test('JDXB e2e 配置：非空 JDXB_* 环境变量覆盖内联配置；非法 pu
 })
 
 // ── 端到端测试 E：carrier handler 异常隔离 ───────────────────────────────────────
-test('JDXB e2e handler 异常隔离：同步抛错/Promise 拒绝/已发头后抛错/upgrade 异常均被 carrier 捕获，固定 500 或断开、日志脱敏、listener 持续服务', async () => {
+test('节点小宝 e2e handler 异常隔离：同步抛错/Promise 拒绝/已发头后抛错/upgrade 异常均被 carrier 捕获，固定 500 或断开、日志脱敏、listener 持续服务', async () => {
   await withIsolatedEnv(async () => {
     const logEntries = []
     const log = { info: (...a) => logEntries.push('info: ' + a.join(' ')), warn: (...a) => logEntries.push('warn: ' + a.join(' ')) }
@@ -2501,8 +2501,8 @@ test('JDXB e2e handler 异常隔离：同步抛错/Promise 拒绝/已发头后�
       assert.equal(upgradeCount, 2)
       assert.deepEqual(carrierErrors, [])
       const warnText = logEntries.filter((line) => line.startsWith('warn:')).join('\n')
-      assert.match(warnText, /JDXB carrier: request handler failed/)
-      assert.match(warnText, /JDXB carrier: upgrade handler failed/)
+      assert.match(warnText, /节点小宝 carrier: request handler failed/)
+      assert.match(warnText, /节点小宝 carrier: upgrade handler failed/)
       const allLogs = logEntries.join('\n')
       assert.ok(!allLogs.includes(thrown), '日志不得包含异常消息')
       assert.ok(!allLogs.includes(reqHeaderSecret), '日志不得包含请求头数据')
@@ -2521,7 +2521,7 @@ test('JDXB e2e handler 异常隔离：同步抛错/Promise 拒绝/已发头后�
 })
 
 // ── 端到端测试 F：静态审计、模块加载隔离与显式 legacy ───────────────────────────
-test('JDXB e2e 默认准入无绕过（静态审计）+ 子进程实测默认不加载旧 UUMit/frp/UI/client；旧 legacy 仅显式 mode:uumit 保留', async () => {
+test('节点小宝 e2e 默认准入无绕过（静态审计）+ 子进程实测默认不加载旧 UUMit/frp/UI/client；旧 legacy 仅显式 mode:uumit 保留', async () => {
   const audit = runStaticAudit()
   const failed = audit.filter((r) => !r.ok)
   assert.deepEqual(failed, [], '静态审计失败项: ' + JSON.stringify(failed))
@@ -2579,8 +2579,8 @@ test('JDXB e2e 默认准入无绕过（静态审计）+ 子进程实测默认不
     assert.deepEqual(probe.routes, [['prefix', '/jdxb-remote', 'anonymous']])
     const repoUrl = pathToFileURL(REPO_ROOT).href
     const localHits = probe.hits.filter((u) => u.startsWith(repoUrl))
-    assert.ok(localHits.some((u) => u.endsWith('/src/carrier/jdxb/carrier.js')), '应加载真实 JDXB carrier')
-    assert.ok(localHits.some((u) => u.endsWith('/src/ingress/jdxb/index.js')), '应加载真实 JDXB ingress')
+    assert.ok(localHits.some((u) => u.endsWith('/src/carrier/jdxb/carrier.js')), '应加载真实 节点小宝 carrier')
+    assert.ok(localHits.some((u) => u.endsWith('/src/ingress/jdxb/index.js')), '应加载真实 节点小宝 ingress')
     assert.ok(localHits.some((u) => u.endsWith('/src/proxy/loopback.js')), '应复用原 LoopbackProxy')
     assert.ok(localHits.some((u) => u.endsWith('/src/proxy/inner-auth.js')), '应复用原 InnerAuth')
     const forbiddenPatterns = ['/src/agent.js', '/src/tool.js', '/src/tunnel.js', '/src/ui/routes.js', '/src/ui/static/', '/src/frp/', '/src/control/', '/client.js']
@@ -2590,7 +2590,7 @@ test('JDXB e2e 默认准入无绕过（静态审计）+ 子进程实测默认不
     assert.ok(!probe.logs.join('\n').includes(probeSecret))
     assert.equal(probe.logs.some((line) => line.includes('public reachability is NOT verified')), true)
 
-    // 显式 legacy 仍保留：返回 Promise，注册 /uumit-remote 与 uumit_remote_access 工具，不注册 JDXB 路由。
+    // 显式 legacy 仍保留：返回 Promise，注册 /uumit-remote 与 uumit_remote_access 工具，不注册 节点小宝路由。
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'jdxb-verify-legacy-'))
     let legacyStop = null
     try {
@@ -2627,7 +2627,7 @@ test('JDXB e2e 默认准入无绕过（静态审计）+ 子进程实测默认不
       assert.equal(legacyTools.length, 1)
       assert.equal(legacyTools[0].name, 'uumit_remote_access')
       assert.ok(legacyProvided.some(([name]) => name === 'uumitRemotePickerGate'), 'legacy 仍保留旧目录选择器门')
-      assert.ok(!legacyRoutes.some((r) => r.path === '/jdxb-remote'), '显式 legacy 模式不混跑 JDXB 路由')
+      assert.ok(!legacyRoutes.some((r) => r.path === '/jdxb-remote'), '显式 legacy 模式不混跑 节点小宝路由')
       assert.ok(fs.existsSync(path.join(dir, 'state')) || true)
       legacyStop()
       assert.equal(legacyUnregistered, 1)
@@ -2642,7 +2642,7 @@ test('JDXB e2e 默认准入无绕过（静态审计）+ 子进程实测默认不
 })
 
 // ── 端到端测试 G：出站零外联观测 ─────────────────────────────────────────────────
-test('JDXB e2e 零外联：默认启动/登录/已认证转发只连接回环 mock DSH 与本地模拟转发器，无 UUMit/fetch/DNS/TLS 外部调用', async () => {
+test('节点小宝 e2e 零外联：默认启动/登录/已认证转发只连接回环 mock DSH 与本地模拟转发器，无 UUMit/fetch/DNS/TLS 外部调用', async () => {
   await withIsolatedEnv(async () => {
     const secret = newSecret()
     await withNetworkInstrumentation(async (netLog) => {
@@ -2717,6 +2717,5 @@ test('缺陷复现：DSH 已发响应头后中途断连，原 LoopbackProxy 未�
     }
   })
 })
-
 
 

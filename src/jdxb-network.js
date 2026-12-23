@@ -1,4 +1,4 @@
-// Shared JDXB network-mode helpers.
+// Shared 节点小宝 network-mode helpers.
 // Default mode remains loopback-only. Mesh mode is explicit opt-in and allows HTTP only
 // for NodeBabyLink virtual addresses in the RFC 6598 100.64.0.0/10 shared address range.
 

@@ -10,11 +10,11 @@
 ```
 
 - `engines.node` 面向 DSH Web/CLI 使用的 Node.js 及桌面端内置 Node。
-- `engines.dsh` 是继承自上游的最低声明，未设置经验证的最高版本。更新版本的 DSH 会尝试加载；缺少所需能力时默认 JDXB 进入 `unavailable` 并 fail-closed，不会回退到无鉴权或 UUMit legacy。
+- `engines.dsh` 是继承自上游的最低声明，未设置经验证的最高版本。更新版本的 DSH 会尝试加载；缺少所需能力时默认节点小宝进入 `unavailable` 并 fail-closed，不会回退到无鉴权或 UUMit legacy。
 
 ## 宿主能力与降级
 
-默认 JDXB 路径复用上游宿主能力探测，需要 `ctx.webServer.getOrigin`、`ctx.webServer.register`、`ctx.connection` 及相应入口 URL/认证能力。
+默认节点小宝路径复用上游宿主能力探测，需要 `ctx.webServer.getOrigin`、`ctx.webServer.register`、`ctx.connection` 及相应入口 URL/认证能力。
 
 - 宿主版本低于下界、缺少必要能力或初始化失败：不创建 listener、不加载 legacy；仅尝试注册只读状态入口并记录安全摘要原因。
 - 配置非法或 `carrier.start()` 失败（如 `EADDRINUSE`）：`unavailable/error`，fail-closed，无 UUMit/frp 回退，不保证自动重试或换端口。

@@ -1710,8 +1710,8 @@ test('locale/zh.json、locale/en.json 提供精简的 meta.title/description/det
     assert.ok(doc.meta.description.endsWith(language === 'zh' ? '。' : '.'))
     assert.ok(!/[0-9a-f]{32,}/i.test(JSON.stringify(doc)), 'locale files must not embed key-like samples')
   }
-  assert.match(zh.meta.title, /JDXB/)
-  assert.match(en.meta.title, /JDXB/)
+  assert.match(zh.meta.title, /节点小宝/)
+  assert.match(en.meta.title, /节点小宝/)
   assert.notEqual(zh.meta.description, en.meta.description)
   assert.notEqual(zh.meta.title, en.meta.title)
 })

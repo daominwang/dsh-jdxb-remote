@@ -212,7 +212,7 @@ test('真实 LoopbackProxy 端到端：未认证不触达 DSH/InnerAuth；认证
     assert.ok(!rawName.startsWith('x-uumit-caller-'), `DSH must not receive ${rawName}`)
   }
   assert.equal(first.rawHeaders.filter((_, i) => i % 2 === 0).map((n) => n.toLowerCase()).includes('x-uumit-grant-id'), false)
-  assert.ok(!JSON.stringify(s.dsh.seen).includes(token), 'JDXB session token never reaches DSH')
+  assert.ok(!JSON.stringify(s.dsh.seen).includes(token), '节点小宝 session token never reaches DSH')
   assert.ok(!JSON.stringify(s.dsh.seen).includes(s.secret))
 
   // 4) 认证后的 API POST：沿用缓存的内部 Cookie；伪造头仍被清除；响应不带 DSH Set-Cookie。

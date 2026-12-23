@@ -1,7 +1,7 @@
 {
   "name": "dsh-jdxb",
   "version": "0.1.0-beta.9",
-  "description": "DeepSeek Harness plugin: JDXB single-owner private remote access through loopback by default, or opt-in jdxb-mesh virtual-network ingress. Does not load UUMit pairing or frp by default.",
+  "description": "DeepSeek Harness plugin for 节点小宝: single-owner private remote access through loopback by default, or opt-in jdxb-mesh virtual-network ingress; pure JavaScript with zero runtime dependencies.",
   "keywords": [
     "deepseek-harness",
     "dsh",

@@ -1,4 +1,4 @@
-// JDXB 本机状态入口（/jdxb-remote/）：仅本机主人可读的安全摘要。
+// 节点小宝本机状态入口（/jdxb-remote/）：仅本机主人可读的安全摘要。
 // 不依赖 UUMit 控制面或旧 UI 模块；不提供配对、邀请、授权、曝光或断开等写操作。
 import { REMOTE_MARKER_HEADER } from '../../proxy/gate.js'
 
@@ -151,9 +151,9 @@ export function renderJdxbStatusPage(status) {
   return [
     '<!doctype html>',
     '<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">',
-    '<title>JDXB 远程访问 · 本机状态</title></head><body>',
-    '<main><h1>JDXB 远程访问 · 本机状态</h1>',
-    '<p>本页只在本机显示 JDXB 入口的安全摘要，不提供 UUMit 配对、邀请、授权、曝光或断开操作，也不读取或显示任何访问秘密、Cookie 或令牌。</p>',
+    '<title>节点小宝远程访问 · 本机状态</title></head><body>',
+    '<main><h1>节点小宝远程访问 · 本机状态</h1>',
+    '<p>本页只在本机显示节点小宝入口的安全摘要，不提供 UUMit 配对、邀请、授权、曝光或断开操作，也不读取或显示任何访问秘密、Cookie 或令牌。</p>',
     '<dl>',
     `<dt>状态</dt><dd>${escapeHtml(stateText)}</dd>`,
     `<dt>本地 ingress 监听地址</dt><dd>${listenerUrl ? `<code>${escapeHtml(listenerUrl)}</code>` : escapeHtml(listenerText)}</dd>`,

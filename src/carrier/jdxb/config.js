@@ -1,4 +1,4 @@
-// JDXB carrier configuration: validate and normalize only listener inputs.
+// 节点小宝 carrier configuration: validate and normalize only listener inputs.
 // Default mode is loopback-only. An explicit network='jdxb-mesh' opt-in enables a
 // wildcard bind for NodeBabyLink virtual-network reachability; it never reads secrets.
 import { JDXB_NETWORK_LOOPBACK, JDXB_NETWORK_MESH, isJdxbMeshIpv4Host } from '../../jdxb-network.js'
@@ -13,7 +13,7 @@ const MESH_BIND_HOSTS = new Set([LOOPBACK_HOST, MESH_WILDCARD_HOST])
 /** Configuration error carrying the offending field name and never its value. */
 export class JdxbCarrierConfigError extends TypeError {
   constructor(field, message) {
-    super('Invalid JDXB carrier config: ' + field + ' ' + message)
+    super('Invalid 节点小宝 carrier config: ' + field + ' ' + message)
     this.name = 'JdxbCarrierConfigError'
     this.code = 'ERR_JDXB_CARRIER_CONFIG'
     this.field = field
@@ -128,7 +128,7 @@ export function normalizePublicUrl(value, network = JDXB_NETWORK_LOOPBACK) {
     if (!meshAllowed) {
       throw publicUrlError(
         network === JDXB_NETWORK_MESH
-          ? 'must use https unless the host is a loopback host or a JDXB virtual-network IPv4 address in 100.64.0.0/10'
+          ? 'must use https unless the host is a loopback host or a 节点小宝 virtual-network IPv4 address in 100.64.0.0/10'
           : 'must use https for non-loopback hosts; http is allowed only for loopback 127.0.0.1, [::1], localhost',
       )
     }
