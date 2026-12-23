@@ -1,0 +1,30 @@
+dsh-jdxb
+Copyright 2026 daominwang
+
+This repository is a modified derivative of dsh-uumit-remote:
+  https://github.com/uumit-ai/dsh-uumit-remote
+  Copyright 2026 UUMit
+  Licensed under the MIT License (see LICENSE).
+
+The upstream project and its authors retain all rights in their original work.
+The upstream MIT copyright and permission notice are retained verbatim in
+LICENSE. Modifications in this fork include, among others: a JDXB-owned
+loopback or opt-in virtual-network ingress as the default path, access-key and
+ingress-port management in the plugin details page, documentation curated for
+public release, and separation of the Android client into its own repository.
+This fork is not an official release of, and is not endorsed by, UUMit.
+
+The upstream and modified implementation contains an independent JavaScript
+implementation of a subset of the following protocols. No source code from
+these projects is included:
+
+- frp (https://github.com/fatedier/frp), Apache License 2.0:
+  the client side of the frp control protocol (message framing, login,
+  encrypted control channel, http proxies, work connections, heartbeats).
+- yamux (https://github.com/hashicorp/yamux), Mozilla Public License 2.0:
+  the stream multiplexing framing used by frp.
+
+DeepSeek Harness is a product of its respective owners; this plugin is not
+affiliated with or endorsed by them. NodeBabyLink (节点小宝) is a third-party
+virtual-networking product; this plugin does not call its APIs and is not
+affiliated with or endorsed by it.

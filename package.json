@@ -1,0 +1,88 @@
+{
+  "name": "dsh-jdxb",
+  "version": "0.1.0-beta.9",
+  "description": "DeepSeek Harness plugin: JDXB single-owner private remote access through loopback by default, or opt-in jdxb-mesh virtual-network ingress. Does not load UUMit pairing or frp by default.",
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "remote-access",
+    "jdxb",
+    "loopback",
+    "jdxb-mesh",
+    "virtual-network",
+    "ingress",
+    "private"
+  ],
+  "homepage": "https://github.com/daominwang/dsh-jdxb-remote#readme",
+  "bugs": {
+    "url": "https://github.com/daominwang/dsh-jdxb-remote/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/daominwang/dsh-jdxb-remote.git"
+  },
+  "author": {
+    "name": "daominwang",
+    "url": "https://github.com/daominwang"
+  },
+  "contributors": [
+    {
+      "name": "GodBlessNoBugs",
+      "url": "https://github.com/GodBlessNoBugs"
+    }
+  ],
+  "license": "MIT",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "locale/*.json",
+    "cordis.patch.yml",
+    "src/**/*.js",
+    "src/**/*.html",
+    "src/**/*.css",
+    "docs/DETAIL.zh.md",
+    "docs/DETAIL.en.md",
+    "docs/architecture.md",
+    "docs/access-key.md",
+    "docs/ingress-port.md",
+    "docs/mesh-mode.md",
+    "docs/mobile-guide.md",
+    "README.md",
+    "README.en.md",
+    "COMPATIBILITY.md",
+    "CHANGELOG.md",
+    "NOTICE",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0",
+    "dsh": ">=0.2.1-rc.2"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web"
+    }
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js test/key/*.test.js test/carrier/*.test.js test/ingress/*.test.js",
+    "test:jdxb": "node --test test/e2e/jdxb-independent.test.js",
+    "selfcheck:jdxb": "node scripts/jdxb-selfcheck.mjs",
+    "test:frps": "node --test test/e2e/frps.e2e.test.js"
+  },
+  "publishConfig": {
+    "tag": "beta",
+    "registry": "https://registry.npmjs.org/"
+  }
+}
