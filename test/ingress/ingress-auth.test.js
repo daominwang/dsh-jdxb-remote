@@ -196,7 +196,7 @@ test('错误凭证/格式非法：401 通用错误、无 Cookie、不回显候�
   assert.ok(!h.log.text().includes(candidate))
 })
 
-test('登录限速退避：连续失败后 429 + Retry-After，期间正确秘密也等待；指数退避，成功后复位，close 清限速状态', async (t) => {
+test('登录限速退避：前 3 次失败 401，其后错误 429+Retry-After；退避期内正确秘密仍可登录并复位；指数退避；close 清状态', async (t) => {
   const clock = { t: 1_800_000_000_000 }
   const h = await startFake(t, { ttl: 300, now: () => clock.t })
   const wrongA = `wrongA-${newSecret()}`
@@ -214,38 +214,39 @@ test('登录限速退避：连续失败后 429 + Retry-After，期间正确秘�
   assert.equal(limitedWrong.headers['set-cookie'], undefined)
   assert.equal(JSON.parse(limitedWrong.body).code, 'JDXB_RATE_LIMITED')
   assert.ok(!limitedWrong.body.includes(wrongA) && !limitedWrong.body.includes(h.secret))
-  const limitedCorrect = await login(h.port, h.secret)
-  assert.equal(limitedCorrect.status, 429, 'correct secret is also rate-limited during backoff')
-  assert.equal(limitedCorrect.headers['set-cookie'], undefined)
-  assert.equal(h.proxy.requests.length, 0)
 
-  clock.t += 999
-  assert.equal((await login(h.port, h.secret)).status, 429)
-  assert.equal((await login(h.port, h.secret)).headers['retry-after'], '1')
-  clock.t += 1
-  const fourth = await login(h.port, wrongB)
-  assert.equal(fourth.status, 401)
-  const limited2 = await login(h.port, h.secret)
-  assert.equal(limited2.status, 429)
-  assert.equal(limited2.headers['retry-after'], '2')
-  clock.t += 2000
-  const afterBackoff = await login(h.port, h.secret)
-  assert.equal(afterBackoff.status, 303)
-  assert.equal(afterBackoff.headers.location, '/')
-  assert.equal(afterBackoff.setCookies.length, 1)
-  const cookie = parseSetCookie(afterBackoff.setCookies[0])
+  // 新行为：退避期内正确秘密仍可登录，并复位失败计数与退避状态。
+  const correctInBackoff = await login(h.port, h.secret)
+  assert.equal(correctInBackoff.status, 303, 'correct secret must not be locked out by remote failures')
+  assert.equal(correctInBackoff.headers.location, '/')
+  assert.equal(correctInBackoff.setCookies.length, 1)
+  const cookie = parseSetCookie(correctInBackoff.setCookies[0])
   assert.equal(cookie.attrs.get('max-age'), '300')
   const ok = await httpRequest(h.port, { path: '/api/ok', headers: { cookie: `jdxb_session=${cookie.value}` } })
   assert.equal(ok.status, 200)
   assert.equal(h.proxy.requests.length, 1)
-  // 成功认证复位连续失败计数：随后一次错误只是 401，不会立刻 429。
+
+  // 成功认证复位后：前 3 次错误仍是 401，第 4 次才 429；退避结束后错误推进到 2s 退避。
   assert.equal((await login(h.port, wrongA)).status, 401)
+  assert.equal((await login(h.port, wrongB)).status, 401)
+  assert.equal((await login(h.port, wrongA)).status, 401)
+  assert.equal((await login(h.port, wrongB)).status, 429)
+  clock.t += 1000
+  const fourth = await login(h.port, wrongB)
+  assert.equal(fourth.status, 401)
+  const limited2 = await login(h.port, wrongA)
+  assert.equal(limited2.status, 429)
+  assert.equal(limited2.headers['retry-after'], '2')
+  // 2s 退避窗口内正确秘密依旧可用。
+  clock.t += 500
   assert.equal((await login(h.port, h.secret)).status, 303)
+  assert.equal(h.proxy.requests.length, 1)
+
   // close() 清限速/退避状态且幂等；不关闭 proxy。
   assert.equal((await login(h.port, wrongA)).status, 401)
   assert.equal((await login(h.port, wrongA)).status, 401)
   assert.equal((await login(h.port, wrongA)).status, 401)
-  assert.equal((await login(h.port, h.secret)).status, 429)
+  assert.equal((await login(h.port, wrongA)).status, 429)
   h.ingress.close()
   h.ingress.close()
   assert.equal((await login(h.port, wrongA)).status, 401, 'close resets the limiter')
@@ -253,6 +254,19 @@ test('登录限速退避：连续失败后 429 + Retry-After，期间正确秘�
   assert.equal(h.proxy.requests.length, 1, 'close did not call or close proxy')
   assert.ok(!h.log.text().includes(h.secret))
   assert.ok(!h.log.text().includes(wrongA) && !h.log.text().includes(wrongB))
+})
+
+test('登录限速并发：同步登记尝试次数，并发错误请求最多 3 次 401，其余 429；正确秘密仍可登录', async (t) => {
+  const clock = { t: 1_800_000_000_000 }
+  const h = await startFake(t, { ttl: 300, now: () => clock.t })
+  const wrong = `wrong-${newSecret()}`
+  const results = await Promise.all(Array.from({ length: 8 }, () => login(h.port, wrong)))
+  assert.equal(results.filter((r) => r.status === 401).length, 3)
+  assert.equal(results.filter((r) => r.status === 429).length, 5)
+  const correct = await login(h.port, h.secret)
+  assert.equal(correct.status, 303)
+  assert.equal(correct.setCookies.length, 1)
+  assert.equal(h.proxy.requests.length, 0)
 })
 
 test('会话生命周期：过期、未来 iat、篡改、重复 Cookie、TTL 缩短、秘密轮换与同秘密重启', async (t) => {

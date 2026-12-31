@@ -155,7 +155,9 @@ function readSecretFile(filePath, field) {
   if (!linkStat.isFile()) throw jdxbConfigError(field, 'must be a regular file')
   let fd
   try {
-    fd = fs.openSync(filePath, 'r')
+    // 用 O_NOFOLLOW 消除 lstat 与 open 之间的符号链接替换窗口（Windows 无该标志时退回普通只读打开，仍有 lstat+fstat 检查）。
+    const openFlags = fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0)
+    fd = fs.openSync(filePath, openFlags)
     const st = fs.fstatSync(fd)
     if (!st.isFile()) throw jdxbConfigError(field, 'must be a regular file')
     // POSIX：组/其他用户不得有任何权限位。Windows 的 Node POSIX mode 不可靠，依赖用户 ACL（未在代码中验证）。

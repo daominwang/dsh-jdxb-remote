@@ -2005,14 +2005,13 @@ test('节点小宝 e2e 登录退避：非法格式/错误秘密连续失败后 4
       assert.equal(r2.status, 401)
       assert.deepEqual(r2.setCookies, [])
       // 3) 重复 access_secret 字段（即使第一个值正确）判非法，触发第 3 次失败并开始 1s 退避。
-      const t3 = Date.now()
       const r3 = await externalRequest(forwarder, { method: 'POST', path: '/__jdxb/session', headers: { 'content-type': 'application/x-www-form-urlencoded', 'x-forwarded-for': '203.0.113.3' }, body: 'access_secret=' + encodeURIComponent(secret) + '&access_secret=' + encodeURIComponent(wrongA) })
       assert.equal(r3.status, 401)
       assert.deepEqual(r3.setCookies, [])
-      // 退避期：正确秘密也 429；换来源头不改变进程级桶。
+      // 退避期：错误秘密 429（换来源头不改变进程级桶、不可按 XFF 分桶绕过）。
       for (const [xff, xri] of [['203.0.113.4', '203.0.113.41'], ['198.51.100.7', '198.51.100.71'], ['10.0.0.9', '10.0.0.91']]) {
-        const limited = await loginVia(forwarder, secret, { 'x-forwarded-for': xff, 'x-real-ip': xri, forwarded: 'for=' + xff })
-        assert.equal(limited.status, 429, '退避期内正确秘密也应 429')
+        const limited = await loginVia(forwarder, wrongA, { 'x-forwarded-for': xff, 'x-real-ip': xri, forwarded: 'for=' + xff })
+        assert.equal(limited.status, 429, '退避期内错误秘密应 429')
         const body = JSON.parse(limited.text)
         assert.equal(body.code, 'JDXB_RATE_LIMITED')
         assert.equal(limited.headers['cache-control'], 'no-store')
@@ -2020,40 +2019,28 @@ test('节点小宝 e2e 登录退避：非法格式/错误秘密连续失败后 4
         assert.ok(Number(limited.headers['retry-after']) >= 1)
         assert.ok(!limited.text.includes(secret) && !limited.text.includes(wrongA))
       }
-      // 第一次退避结束（1s）；错误秘密计第 4 次失败 → 2s 退避。
-      const remain1 = Math.max(0, t3 + 1120 - Date.now())
-      if (remain1 > 0) await sleep(remain1)
-      const t5 = Date.now()
-      const r5 = await loginVia(forwarder, wrongA, { 'x-forwarded-for': '203.0.113.5' })
-      assert.equal(r5.status, 401, '退避窗口过后允许再尝试并返回 401')
-      assert.equal(JSON.parse(r5.text).code, 'JDXB_AUTH_FAILED')
-      assert.deepEqual(r5.setCookies, [])
-      const limited2 = await loginVia(forwarder, secret, { 'x-forwarded-for': '198.51.100.8', 'x-real-ip': '198.51.100.81' })
-      assert.equal(limited2.status, 429)
-      const ra2 = Number(limited2.headers['retry-after'])
-      assert.ok(ra2 >= 1 && ra2 <= 2, '第二次退避 Retry-After 应约 2s，实际 ' + limited2.headers['retry-after'])
-      assert.deepEqual(limited2.setCookies, [])
-      assert.equal(JSON.parse(limited2.text).code, 'JDXB_RATE_LIMITED')
-      // 第二次退避结束（2s）后正确秘密成功，并复位连续失败计数/退避。
-      const remain2 = Math.max(0, t5 + 2200 - Date.now())
-      if (remain2 > 0) await sleep(remain2)
+      // 退避期内正确秘密仍可登录，并复位连续失败计数/退避。
       const ok = await loginVia(forwarder, secret, { 'x-forwarded-for': '203.0.113.6' })
-      assert.equal(ok.status, 303, '退避到期后正确秘密应 303')
+      assert.equal(ok.status, 303, '退避期内正确秘密应 303，不能被远端失败洪泛锁死')
       assert.equal(ok.setCookies.length, 1)
       const token = parseSetCookie(ok.setCookies[0]).value
       assert.equal(dsh.state.requests.length, 0, '所有登录尝试均只在 ingress 内处理，不触达 DSH')
       assert.equal(dsh.state.exchanges.length, 0)
-      // 成功复位：随后又可有 3 次 401，第四次才 429（而不是沿用之前的失败计数）。
+      // 成功复位：随后又可有 3 次 401，第 4 次错误才 429。
       for (let i = 0; i < 3; i++) {
         const w = await loginVia(forwarder, wrongB + i, { 'x-forwarded-for': '203.0.113.' + (20 + i) })
         assert.equal(w.status, 401, '复位后第 ' + (i + 1) + ' 次错误应 401')
         assert.deepEqual(w.setCookies, [])
       }
-      const limited3 = await loginVia(forwarder, secret)
+      const limited3 = await loginVia(forwarder, wrongB + '3', { 'x-forwarded-for': '198.51.100.9' })
       assert.equal(limited3.status, 429, '复位后连续 3 次失败再次进入退避')
       const ra3 = Number(limited3.headers['retry-after'])
       assert.ok(ra3 >= 1 && ra3 <= 2, 'Retry-After 应约 1s，实际 ' + limited3.headers['retry-after'])
       assert.deepEqual(limited3.setCookies, [])
+      // 即使仍在退避窗口内，正确秘密也可登录。
+      const ok2 = await loginVia(forwarder, secret)
+      assert.equal(ok2.status, 303)
+      assert.equal(ok2.setCookies.length, 1)
       assert.equal(dsh.state.requests.length, 0)
       assert.equal(dsh.state.exchanges.length, 0)
       const logs = host.logs.join('\n')

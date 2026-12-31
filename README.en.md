@@ -29,7 +29,7 @@ JdxbCarrier (src/carrier/jdxb)
   ▼
 JdxbIngress (src/ingress/jdxb)
   │ access key → signed session cookie; only /__jdxb/login and /__jdxb/session are reachable unauthenticated
-  │ validates Host/Origin; strips spoofed forwarding/identity headers
+  │ strips spoofed forwarding/identity headers; proxy gate validates Origin after auth
   ▼
 Upstream LoopbackProxy + InnerAuth + gate (src/proxy)
   │ authenticates to local DSH with DSH's own internal credentials
@@ -54,7 +54,7 @@ The plugin is published on npm as `dsh-jdxb`; the current preview is available u
 
 ```bash
 # Example: install the npm preview
-dash plugin --profile web add dsh-jdxb@beta
+dsh plugin --profile web add dsh-jdxb@beta
 
 # Or install from source: clone the repository, then link the working tree
 git clone https://github.com/daominwang/dsh-jdxb-remote.git

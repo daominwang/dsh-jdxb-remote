@@ -139,13 +139,26 @@ function managementConnection(ctx) {
       // 旧版没有 connection.authentication，沿用原 connection
     }
   }
-  const initial = ctx.connection
+  // 每次调用时按当前生效的 connection 动态分发：保留旧宿主优先 requestRejection、新宿主用 admit 的顺序。
   const view = {}
-  if (initial && typeof initial.requestRejection === 'function') {
-    view.requestRejection = (request) => connection.requestRejection(request)
-  } else if (initial && typeof initial.admit === 'function') {
-    view.admit = (request) => connection.admit(request)
-  }
+  Object.defineProperties(view, {
+    requestRejection: {
+      enumerable: true,
+      get() {
+        return connection && typeof connection.requestRejection === 'function'
+          ? (request) => connection.requestRejection(request)
+          : undefined
+      },
+    },
+    admit: {
+      enumerable: true,
+      get() {
+        return connection && typeof connection.requestRejection !== 'function' && typeof connection.admit === 'function'
+          ? (request) => connection.admit(request)
+          : undefined
+      },
+    },
+  })
   return view
 }
 
@@ -268,6 +281,13 @@ export function createJdxbRuntime({ ctx, jdxb = {}, env = process.env, log = log
           log.info?.(`节点小宝 configured publicUrl (external mapping NOT verified): ${ingressConfig.publicUrl} ; login path ${ingressConfig.publicUrl}/__jdxb/login`)
           log.info?.('节点小宝 public reachability is NOT verified by this process; map the public entry to the loopback listener outside this plugin.')
         }
+        // 实际监听端口与 publicUrl 端口不一致时明确告警：临时端口（ingressPort=0）或外置默认端口反向代理都需要用户确认映射。
+        try {
+          const publicPort = parsePublicOrigin(ingressConfig.publicUrl).port
+          if (Number.isInteger(addr.port) && addr.port !== publicPort) {
+            log.warn?.(`节点小宝 ingress listener port ${addr.port} differs from publicUrl port ${publicPort}; configure the external mapping/gateway accordingly or set ingressPort to a fixed port matching publicUrl`)
+          }
+        } catch { /* ingressConfig.publicUrl 已通过校验 */ }
       }
       return status()
     }, (err) => {
@@ -850,31 +870,15 @@ function mountJdxb(ctx, config, log) {
       return stop
     }
 
-    // 完全无来源且宿主不支持自动持久化（或无配置编辑能力）：保持既有 fail-closed，无临时密钥、无默认密钥。
+    // 完全无来源且宿主不支持自动持久化（或无配置编辑能力）：直接 fail-closed，不创建 runtime、无临时密钥。
     // 仍挂载管理与事件：之后若经受信配置通道写入合法托管密钥/入口设置，可在同一进程内恢复。
     activeSecret = null
     keyView = UNAVAILABLE_KEY_VIEW
+    currentError = accessSecretMissingError()
     mountRouteAndEvents()
-    try {
-      const created = createJdxbRuntime({ ctx, jdxb: materializeJdxbConfig(jdxb), env: process.env, log })
-      runtime = created
-      let started
-      try {
-        started = Promise.resolve(created.start()).then(() => created.status(), () => created.status())
-      } catch {
-        started = Promise.resolve(created.status())
-      }
-      started.then((st) => {
-        if (!stopped && runtime === created) rememberValidOrigin(st)
-        settleReady(st)
-      })
-    } catch (err) {
-      currentError = err
-      runtime = null
-      const rec = errorRecord(err, 'ERR_JDXB_SETUP')
-      log.warn?.(`节点小宝 remote access unavailable (fail closed): ${rec.code}: ${rec.message}`)
-      settleReady(currentStatus())
-    }
+    const rec = errorRecord(currentError, 'ERR_JDXB_SETUP')
+    log.warn?.(`节点小宝 remote access unavailable (fail closed): ${rec.code}: ${rec.message}`)
+    settleReady(currentStatus())
     return stop
   } catch (err) {
     const rec = errorRecord(err, 'ERR_JDXB_SETUP')

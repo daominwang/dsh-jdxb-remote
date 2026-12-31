@@ -578,7 +578,7 @@ await check('C12', '短 TTL 会话过期：TTL=1s 签发后立即可用，约 1.
   }
 })
 
-await check('C13', '登录退避：连续 3 次失败（含换伪造 XFF）后第 4 次正确秘密也 429+Retry-After，无 Cookie、不触达 DSH', async () => {
+await check('C13', '登录退避：连续 3 次失败（含换伪造 XFF）后错误秘密 429+Retry-After 且不触达 DSH；退避期内正确秘密仍可登录并复位', async () => {
   const secret = recordSecret(newSecret())
   const stack = await startStack({ secret })
   try {
@@ -588,7 +588,8 @@ await check('C13', '登录退避：连续 3 次失败（含换伪造 XFF）后�
       assert.equal(r.status, 401, '第 ' + (i + 1) + ' 次错误应 401')
       assert.deepEqual(r.setCookies, [])
     }
-    const limited = await loginVia(stack.forwarder, secret, { 'x-forwarded-for': '198.51.100.99' })
+    const wrong = recordSecret('wrong-limited-' + crypto.randomBytes(12).toString('base64url'))
+    const limited = await loginVia(stack.forwarder, wrong, { 'x-forwarded-for': '198.51.100.99' })
     assert.equal(limited.status, 429)
     assert.equal(JSON.parse(limited.text).code, 'JDXB_RATE_LIMITED')
     assert.equal(limited.headers['cache-control'], 'no-store')
@@ -596,6 +597,10 @@ await check('C13', '登录退避：连续 3 次失败（含换伪造 XFF）后�
     assert.deepEqual(limited.setCookies, [])
     assert.equal(stack.dsh.state.requests.length, 0)
     assert.equal(stack.dsh.state.exchanges.length, 0)
+    const ok = await loginVia(stack.forwarder, secret, { 'x-forwarded-for': '198.51.100.98' })
+    assert.equal(ok.status, 303, '退避期内正确秘密应可登录，不应被远端失败洪泛锁死')
+    assert.equal(ok.setCookies.length, 1)
+    assert.equal(stack.dsh.state.requests.length, 0)
     const logs = stack.host.logs.join('\n')
     assert.ok(!logs.includes(secret) && !logs.includes('jdxb_session='))
   } finally {

@@ -46,7 +46,7 @@
   → 浏览器 or Android App 访问 http://<本机实际组网IP>:<入口端口>/__jdxb/login
   → 虚拟组网隧道
   → JdxbCarrier 监听 0.0.0.0:<入口端口>
-  → JdxbIngress：访问密钥 → 签名会话；Host/Origin 校验；伪造头清洗
+  → JdxbIngress：访问密钥 → 签名会话；伪造头清洗（Origin 由 Proxy gate 校验）
   → LoopbackProxy + InnerAuth → 本机 DSH Web origin
 ```
 

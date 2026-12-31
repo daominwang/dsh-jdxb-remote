@@ -19,8 +19,9 @@ export { loadJdxbIngressConfig, describeJdxbIngressConfig } from './config.js'
 export { SESSION_COOKIE_NAME } from './session.js'
 
 const MAX_LOGIN_BODY_BYTES = 4096
-// 进程级（每 ingress 实例）连续失败退避：前 3 次错误返回 401 并开始计数，其后进入 429 + Retry-After。
-// 不按客户端可伪造的 IP/转发头分桶。
+// 进程级（每 ingress 实例）连续失败退避：前 3 次错误返回 401 并开始计数，其后错误返回 429 + Retry-After。
+// 退避只限制错误尝试；正确访问秘密始终允许登录并复位计数，避免远端失败洪泛把主人永久锁在门外。
+// 计数在读取请求体前同步登记，并发请求无法在窗口外无限越过限速；不按客户端可伪造的 IP/转发头分桶。
 const LOGIN_FREE_FAILURES = 3
 const LOGIN_BACKOFF_BASE_MS = 1000
 const LOGIN_BACKOFF_MAX_MS = 60_000
@@ -330,15 +331,34 @@ export class JdxbIngress {
     sendJson(req, res, 401, { code: 'JDXB_AUTH_REQUIRED', message: 'authentication required' })
   }
 
-  _loginFailed(req, res) {
-    const now = this._now()
-    if (Number.isFinite(now)) {
-      this._failures += 1
-      if (this._failures >= LOGIN_FREE_FAILURES) {
-        const exponent = Math.min(this._failures - LOGIN_FREE_FAILURES, 16)
-        const delay = Math.min(LOGIN_BACKOFF_MAX_MS, LOGIN_BACKOFF_BASE_MS * (2 ** exponent))
-        this._backoffUntil = now + delay
-      }
+  /**
+   * 同步登记一次登录尝试：退避窗口内不累加失败，只返回 429 所需信息（正确秘密仍会继续校验）；
+   * 窗口外累加失败计数并推进指数退避。必须在任何 await 之前调用，避免并发请求同时越过限速窗口。
+   */
+  _beginLoginAttempt(now) {
+    if (!Number.isFinite(now)) return { limited: false, retryAfter: 0 }
+    if (now < this._backoffUntil) {
+      return { limited: true, retryAfter: Math.max(1, Math.ceil((this._backoffUntil - now) / 1000)) }
+    }
+    this._failures += 1
+    if (this._failures >= LOGIN_FREE_FAILURES) {
+      const exponent = Math.min(this._failures - LOGIN_FREE_FAILURES, 16)
+      const delay = Math.min(LOGIN_BACKOFF_MAX_MS, LOGIN_BACKOFF_BASE_MS * (2 ** exponent))
+      this._backoffUntil = now + delay
+    }
+    return { limited: false, retryAfter: 0 }
+  }
+
+  _loginFailed(req, res, attempt) {
+    if (attempt && attempt.limited) {
+      sendJson(
+        req,
+        res,
+        429,
+        { code: 'JDXB_RATE_LIMITED', message: 'too many failed login attempts; retry later' },
+        { 'retry-after': String(attempt.retryAfter) },
+      )
+      return
     }
     sendJson(req, res, 401, { code: 'JDXB_AUTH_FAILED', message: 'invalid credentials' })
   }
@@ -349,40 +369,30 @@ export class JdxbIngress {
       sendJson(req, res, 500, { code: 'JDXB_INTERNAL_ERROR', message: 'request handling failed' })
       return
     }
-    if (startedAt < this._backoffUntil) {
-      const retryAfter = Math.max(1, Math.ceil((this._backoffUntil - startedAt) / 1000))
-      sendJson(
-        req,
-        res,
-        429,
-        { code: 'JDXB_RATE_LIMITED', message: 'too many failed login attempts; retry later' },
-        { 'retry-after': String(retryAfter) },
-      )
-      return
-    }
+    const attempt = this._beginLoginAttempt(startedAt)
     if (mediaType(req.headers && req.headers['content-type']) !== 'application/x-www-form-urlencoded') {
-      this._loginFailed(req, res)
+      this._loginFailed(req, res, attempt)
       return
     }
     let body
     try {
       body = await readBodyLimited(req, MAX_LOGIN_BODY_BYTES)
     } catch {
-      this._loginFailed(req, res)
+      this._loginFailed(req, res, attempt)
       return
     }
     if (!body || body.aborted) return
     if (!body.ok) {
-      this._loginFailed(req, res)
+      this._loginFailed(req, res, attempt)
       return
     }
     const parsed = parseLoginForm(body.text)
     if (!parsed.ok) {
-      this._loginFailed(req, res)
+      this._loginFailed(req, res, attempt)
       return
     }
     if (!accessSecretMatches(this._secretDigest, parsed.secret)) {
-      this._loginFailed(req, res)
+      this._loginFailed(req, res, attempt)
       return
     }
     const now = this._now()

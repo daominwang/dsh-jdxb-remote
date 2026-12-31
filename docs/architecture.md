@@ -10,7 +10,7 @@ DSH 宿主（Cordis 插件）
         │
 src/carrier/jdxb/               JdxbCarrier：唯一的入站 http.Server 与配置校验
         │
-src/ingress/jdxb/               JdxbIngress：登录、会话、Host/Origin 校验、头部清洗
+src/ingress/jdxb/               JdxbIngress：登录、会话、头部清洗（Origin 由下游 proxy gate 校验）
         │
 src/proxy/ + src/control/       上游复用的 LoopbackProxy、InnerAuth、gate、设备存储
         │
